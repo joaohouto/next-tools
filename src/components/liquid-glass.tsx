@@ -4,7 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "next-themes";
-import { House, MagnifyingGlass, Moon, Sun } from "@phosphor-icons/react";
+import { Command, House, MagnifyingGlass, Moon, Sun } from "@phosphor-icons/react";
 import { PAGE_LIST } from "@/config/page-list";
 import { cn } from "@/lib/utils";
 
@@ -34,7 +34,11 @@ export function LiquidGlassFilter() {
             seed={4}
             result="noise"
           />
-          <feGaussianBlur in="noise" stdDeviation="1.5" result="smoothedNoise" />
+          <feGaussianBlur
+            in="noise"
+            stdDeviation="1.5"
+            result="smoothedNoise"
+          />
           <feDisplacementMap
             in="SourceGraphic"
             in2="smoothedNoise"
@@ -70,46 +74,53 @@ export function LiquidNavPill() {
       <nav
         aria-label="Navegação rápida"
         className={cn(
-          "liquid-glass-pill flex items-center gap-1 px-2 py-1.5 text-xs transition-transform duration-200 hover:scale-[1.02]",
+          "liquid-glass-pill flex items-center gap-1 px-2 py-1 text-xs transition-transform duration-200 hover:scale-[1.02]",
         )}
       >
         <Link
           href="/"
-          className="flex items-center gap-1.5 rounded-full px-2.5 py-1 font-medium text-foreground/85 hover:bg-foreground/10 hover:text-foreground transition-colors"
+          className="h-7 inline-flex items-center gap-1.5 rounded-full px-2.5 leading-none font-medium text-foreground/85 hover:bg-foreground/10 hover:text-foreground transition-colors"
           title="Voltar para o início"
         >
-          <House size={14} weight="duotone" />
-          <span className="hidden sm:inline">tools</span>
+          <House size={14} weight="duotone" className="shrink-0" />
+          <span className="hidden sm:inline leading-none">tools</span>
           {currentTool && (
             <>
-              <span className="text-muted-foreground/50 hidden sm:inline">/</span>
-              <span className="text-muted-foreground hidden sm:inline truncate max-w-[120px]">
+              <span className="text-muted-foreground/50 hidden sm:inline leading-none">
+                /
+              </span>
+              <span className="text-muted-foreground hidden sm:inline truncate max-w-[120px] leading-none">
                 {currentTool.title}
               </span>
             </>
           )}
         </Link>
 
-        <div className="h-3.5 w-px bg-foreground/10" />
+        <div className="h-3.5 w-px bg-foreground/10 shrink-0" />
 
         <button
           type="button"
           onClick={openCommandMenu}
-          className="flex items-center gap-1.5 rounded-full px-2.5 py-1 text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
+          className="h-7 inline-flex items-center justify-center gap-1.5 rounded-full px-2.5 leading-none text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
           title="Pesquisar ferramentas (Ctrl+K)"
         >
-          <MagnifyingGlass size={14} />
-          <kbd className="text-[10px] font-mono opacity-75">⌘K</kbd>
+          <MagnifyingGlass size={14} className="shrink-0" />
+          <kbd className="inline-flex items-center gap-0.5 text-[11px] font-mono opacity-80 leading-none">
+            <Command size={12} className="shrink-0" />
+            <span className="leading-none">K</span>
+          </kbd>
         </button>
+
+        <div className="h-3.5 w-px bg-foreground/10 shrink-0" />
 
         <button
           type="button"
           onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-          className="flex items-center justify-center rounded-full p-1.5 text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
+          className="h-7 w-7 inline-flex items-center justify-center rounded-full text-muted-foreground hover:bg-foreground/10 hover:text-foreground transition-colors"
           title="Alternar tema (Ctrl+Shift+L)"
         >
-          <Sun size={14} className="hidden dark:block" />
-          <Moon size={14} className="block dark:hidden" />
+          <Sun size={14} className="hidden dark:block shrink-0" />
+          <Moon size={14} className="block dark:hidden shrink-0" />
         </button>
       </nav>
     </div>

@@ -29,8 +29,8 @@ export default function LevelPage() {
   }, []);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-8 p-6 bg-background">
+    <main className="relative h-dvh w-full overflow-hidden select-none touch-none bg-[#07080A] text-white flex flex-col items-center justify-between">
       <LevelDisplay />
-    </div>
+    </main>
   );
 }

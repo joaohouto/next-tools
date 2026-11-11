@@ -13,7 +13,11 @@ import {
 } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import {
   AppWindow,
   ArrowUpRight,
@@ -43,15 +47,23 @@ interface PhoneSettings {
 }
 
 export default function ZapLink() {
-  const [templates, setTemplates] = useLocalStorage<Template[]>("zaplink-templates", []);
+  const [templates, setTemplates] = useLocalStorage<Template[]>(
+    "zaplink-templates",
+    [],
+  );
   const [phone, setPhone] = useLocalStorage<string>("zaplink-phone", "");
   const [message, setMessage] = useLocalStorage<string>("zaplink-message", "");
-  const [variableValues, setVariableValues] = useLocalStorage<{ [key: string]: string }>("zaplink-variables", {});
-  const [phoneSettings, setPhoneSettings] = useLocalStorage<PhoneSettings>("zaplink-phone-settings", {
-    autoAddDDD: false,
-    defaultDDD: "11",
-    autoAddCountryCode: true,
-  });
+  const [variableValues, setVariableValues] = useLocalStorage<{
+    [key: string]: string;
+  }>("zaplink-variables", {});
+  const [phoneSettings, setPhoneSettings] = useLocalStorage<PhoneSettings>(
+    "zaplink-phone-settings",
+    {
+      autoAddDDD: false,
+      defaultDDD: "11",
+      autoAddCountryCode: true,
+    },
+  );
 
   const [showTemplateModal, setShowTemplateModal] = useState(false);
   const [showPhoneSettings, setShowPhoneSettings] = useState(false);
@@ -64,8 +76,13 @@ export default function ZapLink() {
 
   const cleanPhone = (phoneNumber: string): string => {
     let cleaned = phoneNumber.replace(/\D/g, "");
-    if (phoneSettings.autoAddDDD && cleaned.length === 9) cleaned = phoneSettings.defaultDDD + cleaned;
-    if (phoneSettings.autoAddCountryCode && cleaned.length > 0 && !cleaned.startsWith("55"))
+    if (phoneSettings.autoAddDDD && cleaned.length === 9)
+      cleaned = phoneSettings.defaultDDD + cleaned;
+    if (
+      phoneSettings.autoAddCountryCode &&
+      cleaned.length > 0 &&
+      !cleaned.startsWith("55")
+    )
       cleaned = "55" + cleaned;
     return cleaned;
   };
@@ -84,7 +101,7 @@ export default function ZapLink() {
     const matches = content.match(/\$\{([^}]+)\}/g);
     if (!matches) return [];
     return [...new Set(matches.map((m) => m.slice(2, -1)))].filter(
-      (v) => !(v in SYSTEM_VARIABLES)
+      (v) => !(v in SYSTEM_VARIABLES),
     );
   };
 
@@ -99,7 +116,10 @@ export default function ZapLink() {
     return result;
   };
 
-  const finalMessage = useMemo(() => replaceVariables(message), [message, variableValues]);
+  const finalMessage = useMemo(
+    () => replaceVariables(message),
+    [message, variableValues],
+  );
 
   const generateWhatsAppLink = (): string => {
     const cleanedPhone = cleanPhone(phone);
@@ -129,13 +149,26 @@ export default function ZapLink() {
   const saveTemplate = () => {
     if (!newTemplateName.trim() || !newTemplateContent.trim()) return;
     if (editingTemplate) {
-      setTemplates(templates.map((t) =>
-        t.id === editingTemplate.id
-          ? { ...t, name: newTemplateName.trim(), content: newTemplateContent.trim() }
-          : t
-      ));
+      setTemplates(
+        templates.map((t) =>
+          t.id === editingTemplate.id
+            ? {
+                ...t,
+                name: newTemplateName.trim(),
+                content: newTemplateContent.trim(),
+              }
+            : t,
+        ),
+      );
     } else {
-      setTemplates([...templates, { id: Date.now().toString(), name: newTemplateName.trim(), content: newTemplateContent.trim() }]);
+      setTemplates([
+        ...templates,
+        {
+          id: Date.now().toString(),
+          name: newTemplateName.trim(),
+          content: newTemplateContent.trim(),
+        },
+      ]);
     }
     setNewTemplateName("");
     setNewTemplateContent("");
@@ -143,12 +176,15 @@ export default function ZapLink() {
     setShowTemplateModal(false);
   };
 
-  const removeTemplate = (id: string) => setTemplates(templates.filter((t) => t.id !== id));
+  const removeTemplate = (id: string) =>
+    setTemplates(templates.filter((t) => t.id !== id));
 
   const useTemplate = (template: Template) => {
     const variables = extractVariables(template.content);
     const newValues: { [key: string]: string } = {};
-    variables.forEach((v) => { newValues[v] = variableValues[v] || ""; });
+    variables.forEach((v) => {
+      newValues[v] = variableValues[v] || "";
+    });
     setVariableValues(variables.length > 0 ? newValues : {});
     setMessage(template.content);
   };
@@ -160,7 +196,7 @@ export default function ZapLink() {
     ref: React.RefObject<HTMLTextAreaElement | null>,
     value: string,
     setValue: (value: string) => void,
-    token: string
+    token: string,
   ) => {
     const el = ref.current;
     if (!el) {
@@ -181,28 +217,31 @@ export default function ZapLink() {
   const whatsappLink = generateWhatsAppLink();
   const todayExample = SYSTEM_VARIABLES.date();
 
-  useHotkeys("ctrl+enter", () => {
-    whatsappLink ? openWhatsApp() : toast.error("Por favor, insira um número de telefone válido.");
-  }, { preventDefault: true, enableOnFormTags: true, enableOnContentEditable: true }, [whatsappLink]);
+  useHotkeys(
+    "ctrl+enter",
+    () => {
+      whatsappLink
+        ? openWhatsApp()
+        : toast.error("Por favor, insira um número de telefone válido.");
+    },
+    {
+      preventDefault: true,
+      enableOnFormTags: true,
+      enableOnContentEditable: true,
+    },
+    [whatsappLink],
+  );
 
-  useHotkeys("ctrl+shift+n", () => openTemplateModal(), { preventDefault: true });
-  useHotkeys("ctrl+shift+s", () => setShowPhoneSettings(true), { preventDefault: true });
+  useHotkeys("ctrl+shift+n", () => openTemplateModal(), {
+    preventDefault: true,
+  });
+  useHotkeys("ctrl+shift+s", () => setShowPhoneSettings(true), {
+    preventDefault: true,
+  });
 
   return (
     <div className="min-h-screen p-6">
       <div className="max-w-5xl mx-auto flex flex-col gap-6">
-
-        {/* Header */}
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-2">
-            <AppWindow className="size-6 text-primary" />
-            ZapLink
-          </h1>
-          <p className="text-muted-foreground text-sm mt-1">
-            Abra conversas no WhatsApp sem precisar salvar o número na agenda.
-          </p>
-        </div>
-
         {/* Templates */}
         <div className="rounded-2xl border bg-muted/20 p-4 flex flex-col gap-3">
           <div className="flex items-center justify-between">
@@ -211,12 +250,19 @@ export default function ZapLink() {
                 Templates
               </span>
               {templates.length > 0 && (
-                <Badge variant="secondary" className="h-5 rounded-full px-1.5 text-[10px] font-normal">
+                <Badge
+                  variant="secondary"
+                  className="h-5 rounded-full px-1.5 text-[10px] font-normal"
+                >
                   {templates.length}
                 </Badge>
               )}
             </div>
-            <Button variant="outline" size="sm" onClick={() => openTemplateModal()}>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => openTemplateModal()}
+            >
               <Plus className="size-3.5" />
               Novo
             </Button>
@@ -227,7 +273,10 @@ export default function ZapLink() {
               <MessageSquare className="size-8 opacity-20" />
               <p className="text-sm">Nenhum template ainda.</p>
               <p className="text-xs opacity-70 text-center max-w-xs">
-                Crie modelos reutilizáveis com campos dinâmicos, como <code className="bg-muted px-1 py-0.5 rounded text-[11px]">{"${nome}"}</code>
+                Crie modelos reutilizáveis com campos dinâmicos, como{" "}
+                <code className="bg-muted px-1 py-0.5 rounded text-[11px]">
+                  {"${nome}"}
+                </code>
               </p>
             </div>
           ) : (
@@ -238,18 +287,35 @@ export default function ZapLink() {
                   className="group rounded-xl border bg-background p-3 hover:border-foreground/20 transition-colors flex flex-col"
                 >
                   <div className="flex items-center justify-between gap-2 mb-1">
-                    <p className="font-medium text-sm flex-1 truncate">{template.name}</p>
+                    <p className="font-medium text-sm flex-1 truncate">
+                      {template.name}
+                    </p>
                     <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 transition-opacity">
-                      <button onClick={() => openTemplateModal(template)} className="p-1 hover:bg-muted rounded-md" title="Editar template">
+                      <button
+                        onClick={() => openTemplateModal(template)}
+                        className="p-1 hover:bg-muted rounded-md"
+                        title="Editar template"
+                      >
                         <Edit className="size-3.5 text-muted-foreground" />
                       </button>
-                      <button onClick={() => removeTemplate(template.id)} className="p-1 hover:bg-destructive/10 rounded-md" title="Excluir template">
+                      <button
+                        onClick={() => removeTemplate(template.id)}
+                        className="p-1 hover:bg-destructive/10 rounded-md"
+                        title="Excluir template"
+                      >
                         <X className="size-3.5 text-destructive" />
                       </button>
                     </div>
                   </div>
-                  <p className="text-xs text-muted-foreground line-clamp-2 mb-3 flex-1">{template.content}</p>
-                  <Button size="sm" variant="secondary" className="w-full h-7 text-xs" onClick={() => useTemplate(template)}>
+                  <p className="text-xs text-muted-foreground line-clamp-2 mb-3 flex-1">
+                    {template.content}
+                  </p>
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    className="w-full h-7 text-xs"
+                    onClick={() => useTemplate(template)}
+                  >
                     Usar template
                   </Button>
                 </div>
@@ -259,10 +325,8 @@ export default function ZapLink() {
         </div>
 
         <div className="grid lg:grid-cols-2 gap-4">
-
           {/* Left column */}
           <div className="flex flex-col gap-4">
-
             {/* Message */}
             <div className="rounded-2xl border bg-muted/20 p-4 flex flex-col gap-3">
               <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
@@ -277,13 +341,24 @@ export default function ZapLink() {
               />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
                 <span>
-                  Use <code className="bg-muted px-1 py-0.5 rounded text-[11px]">{"${variável}"}</code> para criar campos dinâmicos
+                  Use{" "}
+                  <code className="bg-muted px-1 py-0.5 rounded text-[11px]">
+                    {"${variável}"}
+                  </code>{" "}
+                  para criar campos dinâmicos
                 </span>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      onClick={() => insertAtCursor(messageRef, message, setMessage, "${date}")}
+                      onClick={() =>
+                        insertAtCursor(
+                          messageRef,
+                          message,
+                          setMessage,
+                          "${date}",
+                        )
+                      }
                       className="inline-flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground/80 hover:border-foreground/30 hover:text-foreground transition-colors"
                     >
                       <Calendar className="size-3" />
@@ -291,7 +366,8 @@ export default function ZapLink() {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-[230px] text-xs">
-                    Variável do sistema: preenchida automaticamente com a data de hoje ({todayExample}). Clique para inserir no cursor.
+                    Variável do sistema: preenchida automaticamente com a data
+                    de hoje ({todayExample}). Clique para inserir no cursor.
                   </TooltipContent>
                 </Tooltip>
               </div>
@@ -300,7 +376,6 @@ export default function ZapLink() {
 
           {/* Right column */}
           <div className="flex flex-col gap-4">
-
             {/* Phone */}
             <div className="rounded-2xl border bg-muted/20 p-4 flex flex-col gap-3">
               <div className="flex items-center justify-between">
@@ -326,11 +401,16 @@ export default function ZapLink() {
 
               {phone && (
                 <p className="text-xs text-muted-foreground">
-                  Formatado: <span className="font-mono">+{cleanPhone(phone)}</span>
+                  Formatado:{" "}
+                  <span className="font-mono">+{cleanPhone(phone)}</span>
                 </p>
               )}
 
-              <Button onClick={openWhatsApp} disabled={!whatsappLink} className="w-full">
+              <Button
+                onClick={openWhatsApp}
+                disabled={!whatsappLink}
+                className="w-full"
+              >
                 Abrir WhatsApp
                 <ArrowUpRight className="size-4" />
               </Button>
@@ -344,11 +424,15 @@ export default function ZapLink() {
                 </span>
                 {currentVariables.map((variable) => (
                   <div key={variable} className="flex flex-col gap-1.5">
-                    <Label className="text-xs text-muted-foreground">{variable}</Label>
+                    <Label className="text-xs text-muted-foreground">
+                      {variable}
+                    </Label>
                     <Input
                       placeholder={`Valor para ${variable}`}
                       value={variableValues[variable] || ""}
-                      onChange={(e) => handleVariableChange(variable, e.target.value)}
+                      onChange={(e) =>
+                        handleVariableChange(variable, e.target.value)
+                      }
                       className="bg-background"
                     />
                   </div>
@@ -378,7 +462,9 @@ export default function ZapLink() {
 
         {/* Shortcuts */}
         <p className="text-[11px] text-muted-foreground/70 text-center">
-          <kbd>Ctrl</kbd>+<kbd>Enter</kbd> abrir WhatsApp · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> novo template · <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd> configurações de número
+          <kbd>Ctrl</kbd>+<kbd>Enter</kbd> abrir WhatsApp · <kbd>Ctrl</kbd>+
+          <kbd>Shift</kbd>+<kbd>N</kbd> novo template · <kbd>Ctrl</kbd>+
+          <kbd>Shift</kbd>+<kbd>S</kbd> configurações de número
         </p>
       </div>
 
@@ -386,7 +472,9 @@ export default function ZapLink() {
       <Dialog open={showTemplateModal} onOpenChange={setShowTemplateModal}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle>{editingTemplate ? "Editar Template" : "Novo Template"}</DialogTitle>
+            <DialogTitle>
+              {editingTemplate ? "Editar Template" : "Novo Template"}
+            </DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-4 py-2">
             <div className="flex flex-col gap-1.5">
@@ -408,13 +496,23 @@ export default function ZapLink() {
               />
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-muted-foreground">
                 <span>
-                  <code className="bg-muted px-1 py-0.5 rounded text-[11px]">{"${nome}"}</code> vira um campo preenchível
+                  <code className="bg-muted px-1 py-0.5 rounded text-[11px]">
+                    {"${nome}"}
+                  </code>{" "}
+                  vira um campo preenchível
                 </span>
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <button
                       type="button"
-                      onClick={() => insertAtCursor(templateContentRef, newTemplateContent, setNewTemplateContent, "${date}")}
+                      onClick={() =>
+                        insertAtCursor(
+                          templateContentRef,
+                          newTemplateContent,
+                          setNewTemplateContent,
+                          "${date}",
+                        )
+                      }
                       className="inline-flex items-center gap-1 rounded-md border bg-background px-1.5 py-0.5 font-mono text-[11px] text-foreground/80 hover:border-foreground/30 hover:text-foreground transition-colors"
                     >
                       <Calendar className="size-3" />
@@ -422,15 +520,25 @@ export default function ZapLink() {
                     </button>
                   </TooltipTrigger>
                   <TooltipContent className="max-w-[230px] text-xs">
-                    Variável do sistema: preenchida automaticamente com a data de hoje ({todayExample}), sem pedir preenchimento. Clique para inserir no cursor.
+                    Variável do sistema: preenchida automaticamente com a data
+                    de hoje ({todayExample}), sem pedir preenchimento. Clique
+                    para inserir no cursor.
                   </TooltipContent>
                 </Tooltip>
               </div>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setShowTemplateModal(false)}>Cancelar</Button>
-            <Button onClick={saveTemplate} disabled={!newTemplateName.trim() || !newTemplateContent.trim()}>
+            <Button
+              variant="outline"
+              onClick={() => setShowTemplateModal(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              onClick={saveTemplate}
+              disabled={!newTemplateName.trim() || !newTemplateContent.trim()}
+            >
               {editingTemplate ? "Salvar Alterações" : "Salvar"}
             </Button>
           </DialogFooter>
@@ -447,11 +555,18 @@ export default function ZapLink() {
             <div className="flex items-center justify-between">
               <div className="flex flex-col gap-0.5">
                 <Label>Adicionar código do país (+55)</Label>
-                <p className="text-xs text-muted-foreground">Adiciona automaticamente o código do Brasil</p>
+                <p className="text-xs text-muted-foreground">
+                  Adiciona automaticamente o código do Brasil
+                </p>
               </div>
               <Switch
                 checked={phoneSettings.autoAddCountryCode}
-                onCheckedChange={(checked) => setPhoneSettings({ ...phoneSettings, autoAddCountryCode: checked })}
+                onCheckedChange={(checked) =>
+                  setPhoneSettings({
+                    ...phoneSettings,
+                    autoAddCountryCode: checked,
+                  })
+                }
               />
             </div>
 
@@ -459,11 +574,15 @@ export default function ZapLink() {
               <div className="flex items-center justify-between">
                 <div className="flex flex-col gap-0.5">
                   <Label>Adicionar DDD padrão</Label>
-                  <p className="text-xs text-muted-foreground">Para números com apenas 9 dígitos</p>
+                  <p className="text-xs text-muted-foreground">
+                    Para números com apenas 9 dígitos
+                  </p>
                 </div>
                 <Switch
                   checked={phoneSettings.autoAddDDD}
-                  onCheckedChange={(checked) => setPhoneSettings({ ...phoneSettings, autoAddDDD: checked })}
+                  onCheckedChange={(checked) =>
+                    setPhoneSettings({ ...phoneSettings, autoAddDDD: checked })
+                  }
                 />
               </div>
 
@@ -475,7 +594,12 @@ export default function ZapLink() {
                     placeholder="11"
                     maxLength={2}
                     value={phoneSettings.defaultDDD}
-                    onChange={(e) => setPhoneSettings({ ...phoneSettings, defaultDDD: e.target.value.replace(/\D/g, "") })}
+                    onChange={(e) =>
+                      setPhoneSettings({
+                        ...phoneSettings,
+                        defaultDDD: e.target.value.replace(/\D/g, ""),
+                      })
+                    }
                     className="w-24"
                   />
                 </div>

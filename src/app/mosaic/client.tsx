@@ -1,7 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, Copy as CopyIcon, DownloadSimple as DownloadIcon, SquaresFour as LayoutGrid } from "@phosphor-icons/react";
+import {
+  ArrowLeft,
+  Copy as CopyIcon,
+  DownloadSimple as DownloadIcon,
+  SquaresFour as LayoutGrid,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import FileDropzone from "@/components/file-dropzone";
 import { Spinner } from "@/components/spinner";
@@ -42,7 +47,8 @@ export default function Client() {
   const [busy, setBusy] = useState<"copy" | "download" | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
 
-  const updateConfig = (updates: Partial<MosaicConfig>) => setConfig((prev) => ({ ...prev, ...updates }));
+  const updateConfig = (updates: Partial<MosaicConfig>) =>
+    setConfig((prev) => ({ ...prev, ...updates }));
 
   const addPhotos = useCallback(
     async (files: File[]) => {
@@ -55,7 +61,9 @@ export default function Client() {
       }
       const accepted = images.slice(0, room);
       if (accepted.length < images.length) {
-        toast.info(`Apenas ${accepted.length} de ${images.length} fotos foram adicionadas (máximo de ${MAX_PHOTOS}).`);
+        toast.info(
+          `Apenas ${accepted.length} de ${images.length} fotos foram adicionadas (máximo de ${MAX_PHOTOS}).`,
+        );
       }
       const newItems: MosaicPhoto[] = await Promise.all(
         accepted.map(async (file) => {
@@ -94,25 +102,47 @@ export default function Client() {
   };
 
   const activeTemplate = useMemo(() => {
-    if (photos.length < MIN_PHOTOS || config.templateCategory === "smart") return null;
+    if (photos.length < MIN_PHOTOS || config.templateCategory === "smart")
+      return null;
     if (config.templateCategory === "bento") {
-      return BENTO_TEMPLATES.find((t) => t.id === config.bentoTemplateId && t.cells.length === photos.length) ?? null;
+      return (
+        BENTO_TEMPLATES.find(
+          (t) =>
+            t.id === config.bentoTemplateId && t.cells.length === photos.length,
+        ) ?? null
+      );
     }
     return generateTemplate(config.templateCategory, photos.length);
   }, [config.templateCategory, config.bentoTemplateId, photos.length]);
 
   useEffect(() => {
-    if (config.templateCategory === "bento" && photos.length >= MIN_PHOTOS && activeTemplate === null) {
-      setConfig((prev) => ({ ...prev, templateCategory: "grid", bentoTemplateId: null }));
-      toast.info("O modelo bento escolhido não cabe mais — usando grade automática.");
+    if (
+      config.templateCategory === "bento" &&
+      photos.length >= MIN_PHOTOS &&
+      activeTemplate === null
+    ) {
+      setConfig((prev) => ({
+        ...prev,
+        templateCategory: "grid",
+        bentoTemplateId: null,
+      }));
+      toast.info(
+        "O modelo bento escolhido não cabe mais — usando grade automática.",
+      );
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [activeTemplate, config.templateCategory, photos.length]);
 
   const smartLayout = useMemo(() => {
-    if (config.templateCategory !== "smart" || photos.length < MIN_PHOTOS) return null;
+    if (config.templateCategory !== "smart" || photos.length < MIN_PHOTOS)
+      return null;
     const containerWidth = getSmartContainerWidth(config);
-    return computeJustifiedLayout(photos, containerWidth, config.gap, getPreviewRatio(config));
+    return computeJustifiedLayout(
+      photos,
+      containerWidth,
+      config.gap,
+      getPreviewRatio(config),
+    );
   }, [config, photos]);
 
   const exportDimensions = useMemo(() => {
@@ -173,6 +203,43 @@ export default function Client() {
 
   return (
     <div className="w-screen h-screen p-3 flex flex-col gap-3 lg:flex-row lg:p-4">
+      {/* Settings sidebar */}
+      <div className="flex flex-col rounded-xl border overflow-hidden lg:w-[300px] lg:min-w-[300px] min-h-0">
+        <MosaicSettings
+          config={config}
+          photoCount={photos.length}
+          onConfigChange={updateConfig}
+        />
+
+        <div className="shrink-0 grid grid-cols-2 gap-2 p-3 border-t bg-muted/30">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={handleCopy}
+            disabled={busy !== null || !hasEnoughPhotos}
+          >
+            {busy === "copy" ? (
+              <Spinner className="size-3.5" />
+            ) : (
+              <CopyIcon className="size-3.5" />
+            )}
+            Copiar
+          </Button>
+          <Button
+            size="sm"
+            onClick={handleDownload}
+            disabled={busy !== null || !hasEnoughPhotos}
+          >
+            {busy === "download" ? (
+              <Spinner className="size-3.5" />
+            ) : (
+              <DownloadIcon className="size-3.5" />
+            )}
+            Download
+          </Button>
+        </div>
+      </div>
+
       {/* Preview + photo strip */}
       <div className="flex-1 flex flex-col gap-3 min-h-0">
         {photos.length > 0 && (
@@ -188,9 +255,21 @@ export default function Client() {
           {hasEnoughPhotos ? (
             <div className="w-full max-w-2xl">
               {smartLayout ? (
-                <MosaicPreview ref={previewRef} kind="smart" photos={photos} justified={smartLayout} config={config} />
+                <MosaicPreview
+                  ref={previewRef}
+                  kind="smart"
+                  photos={photos}
+                  justified={smartLayout}
+                  config={config}
+                />
               ) : (
-                <MosaicPreview ref={previewRef} kind="grid" photos={photos} template={template} config={config} />
+                <MosaicPreview
+                  ref={previewRef}
+                  kind="grid"
+                  photos={photos}
+                  template={template}
+                  config={config}
+                />
               )}
             </div>
           ) : (
@@ -199,13 +278,15 @@ export default function Client() {
                 onUpload={addPhotos}
                 accept="image/*"
                 multiple
-                icon={<LayoutGrid size={22} className="text-muted-foreground" />}
+                icon={
+                  <LayoutGrid size={22} className="text-muted-foreground" />
+                }
                 title="Mosaico de Fotos"
                 label="Arraste, clique ou cole (Ctrl+V) suas fotos"
               />
               <p className="text-center text-xs text-muted-foreground">
                 {photos.length === 0
-                  ? `Envie pelo menos ${MIN_PHOTOS} fotos para montar o mosaico — tudo processado no navegador, sem upload.`
+                  ? `Envie pelo menos ${MIN_PHOTOS} fotos para montar o mosaico.`
                   : `Falta pelo menos ${MIN_PHOTOS - photos.length} foto para começar.`}
               </p>
             </div>
@@ -221,22 +302,6 @@ export default function Client() {
             canAddMore={photos.length < MAX_PHOTOS}
           />
         )}
-      </div>
-
-      {/* Settings sidebar */}
-      <div className="flex flex-col rounded-xl border overflow-hidden lg:w-[300px] lg:min-w-[300px] min-h-0">
-        <MosaicSettings config={config} photoCount={photos.length} onConfigChange={updateConfig} />
-
-        <div className="shrink-0 grid grid-cols-2 gap-2 p-3 border-t bg-muted/30">
-          <Button variant="outline" size="sm" onClick={handleCopy} disabled={busy !== null || !hasEnoughPhotos}>
-            {busy === "copy" ? <Spinner className="size-3.5" /> : <CopyIcon className="size-3.5" />}
-            Copiar
-          </Button>
-          <Button size="sm" onClick={handleDownload} disabled={busy !== null || !hasEnoughPhotos}>
-            {busy === "download" ? <Spinner className="size-3.5" /> : <DownloadIcon className="size-3.5" />}
-            Download
-          </Button>
-        </div>
       </div>
     </div>
   );

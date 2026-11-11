@@ -265,30 +265,18 @@ export default function CalligraphyStudio() {
         }}
       />
 
-      <div className="min-h-screen p-4 bg-slate-50 dark:bg-slate-950">
+      <div className="min-h-screen p-4 bg-white dark:bg-black">
         <div className="max-w-7xl mx-auto py-8 space-y-6">
-          {/* CABEÇALHO */}
-          <div className="flex items-center justify-between print:hidden">
-            <div>
-              <h1 className="text-2xl font-bold flex items-center gap-2">
-                <Type className="w-6 h-6 text-primary" />
-                Estúdio de Caligrafia
-              </h1>
-              <p className="text-muted-foreground text-sm mt-1">
-                Folhas de treino com medidas calibradas para impressão A4.
-              </p>
-            </div>
-            <Button onClick={handlePrint} size="lg" className="gap-2">
-              <Printer className="w-4 h-4" />
-              Imprimir / Salvar PDF
-            </Button>
-          </div>
-
           <div className="grid lg:grid-cols-12 gap-6 print:block">
             {/* ============================================================
                 PAINEL DE CONTROLE
             ============================================================ */}
             <div className="lg:col-span-4 space-y-4 print:hidden">
+              <Button onClick={handlePrint} className="w-full justify-center">
+                <Printer />
+                Imprimir / Salvar PDF
+              </Button>
+
               {/* CONTEÚDO */}
               <Card>
                 <CardHeader className="pb-3">

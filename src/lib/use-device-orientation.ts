@@ -8,7 +8,7 @@ declare global {
   }
 }
 
-interface DeviceOrientation {
+export interface DeviceOrientation {
   alpha: number | null; // Rotação em torno do eixo Z (bússola)
   beta: number | null; // Inclinação em torno do eixo X (frente/trás)
   gamma: number | null; // Inclinação em torno do eixo Y (esquerda/direita)
@@ -19,34 +19,35 @@ interface UseDeviceOrientationResult {
   isSupported: boolean;
   isStarted: boolean;
   hasPermission: boolean;
+  needsPermissionGesture: boolean;
   error: Error | null;
   requestAccess: () => Promise<void>;
 }
 
 export function useDeviceOrientation(): UseDeviceOrientationResult {
   const [orientation, setOrientation] = useState<DeviceOrientation | null>(
-    null
+    null,
   );
   const [isSupported, setIsSupported] = useState(false);
   const [isStarted, setIsStarted] = useState(false);
   const [hasPermission, setHasPermission] = useState(false);
+  const [needsPermissionGesture, setNeedsPermissionGesture] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  // Usamos useRef para o status da permissão para evitar dependências cíclicas em useEffect
-  const permissionStatusRef = useRef<boolean>(false);
+  const smoothRef = useRef<{ alpha: number; beta: number; gamma: number } | null>(
+    null,
+  );
 
-  // Callback para solicitar permissão, memoizado para evitar recriações
   const requestAccess = useCallback(async () => {
-    setError(null); // Limpa erros anteriores ao tentar solicitar novamente
+    setError(null);
 
     if (typeof window === "undefined") {
       setError(
-        new Error("Window object not available (client-side context needed).")
+        new Error("Window object not available (client-side context needed)."),
       );
       return;
     }
 
-    // Verifica se a API DeviceOrientationEvent e requestPermission existem
     if (
       typeof window.DeviceOrientationEvent !== "undefined" &&
       typeof window.DeviceOrientationEvent.requestPermission === "function"
@@ -56,33 +57,26 @@ export function useDeviceOrientation(): UseDeviceOrientationResult {
           await window.DeviceOrientationEvent.requestPermission();
         if (permissionState === "granted") {
           setHasPermission(true);
-          permissionStatusRef.current = true;
+          setNeedsPermissionGesture(false);
         } else {
           setHasPermission(false);
-          permissionStatusRef.current = false;
           setError(
-            new Error("Permission to access device orientation denied.")
+            new Error("Permission to access device orientation denied."),
           );
         }
       } catch (err) {
         setHasPermission(false);
-        permissionStatusRef.current = false;
         setError(err instanceof Error ? err : new Error(String(err)));
       }
     } else {
-      // Para navegadores que não precisam de permissão explícita ou não suportam requestPermission
-      setHasPermission(true); // Assumimos que a permissão é implícita ou não necessária
-      permissionStatusRef.current = true;
+      setHasPermission(true);
+      setNeedsPermissionGesture(false);
     }
   }, []);
 
   useEffect(() => {
-    if (typeof window === "undefined") {
-      return;
-    }
+    if (typeof window === "undefined") return;
 
-    // Chrome 74+ hides DeviceOrientationEvent on non-secure origins (non-HTTPS,
-    // non-localhost), making it appear unsupported when it's really a protocol issue.
     const isSecure =
       window.location.protocol === "https:" ||
       window.location.hostname === "localhost" ||
@@ -94,51 +88,81 @@ export function useDeviceOrientation(): UseDeviceOrientationResult {
       return;
     }
 
-    if (typeof window.DeviceOrientationEvent !== "undefined") {
-      setIsSupported(true);
-    } else {
+    if (typeof window.DeviceOrientationEvent === "undefined") {
       setIsSupported(false);
       setError(new Error("Device Orientation API not supported."));
       return;
     }
 
+    setIsSupported(true);
+
+    // iOS 13+ exige que requestPermission seja invocado dentro de um clique do usuário
+    if (typeof window.DeviceOrientationEvent.requestPermission === "function") {
+      if (!hasPermission) {
+        setNeedsPermissionGesture(true);
+      }
+    } else if (!hasPermission) {
+      setHasPermission(true);
+    }
+  }, [hasPermission]);
+
+  useEffect(() => {
+    if (!isSupported || !hasPermission) return;
+
     const handleDeviceOrientation = (event: DeviceOrientationEvent) => {
-      // Browsers without a real sensor (e.g. desktop Chrome) fire the event with
-      // all-null values. Ignore those to avoid a false "level at 0,0" reading.
       if (event.beta === null && event.gamma === null) return;
+
+      const rawAlpha = event.alpha ?? 0;
+      const rawBeta = event.beta ?? 0;
+      const rawGamma = event.gamma ?? 0;
+
+      // Filtro passa-baixa (LERP) para movimento fluido estilo iOS sem ruído de alta frequência
+      const factor = 0.28;
+      if (!smoothRef.current) {
+        smoothRef.current = {
+          alpha: rawAlpha,
+          beta: rawBeta,
+          gamma: rawGamma,
+        };
+      } else {
+        smoothRef.current = {
+          alpha:
+            smoothRef.current.alpha +
+            (rawAlpha - smoothRef.current.alpha) * factor,
+          beta:
+            smoothRef.current.beta +
+            (rawBeta - smoothRef.current.beta) * factor,
+          gamma:
+            smoothRef.current.gamma +
+            (rawGamma - smoothRef.current.gamma) * factor,
+        };
+      }
+
       setOrientation({
-        alpha: event.alpha,
-        beta: event.beta,
-        gamma: event.gamma,
+        alpha: smoothRef.current.alpha,
+        beta: smoothRef.current.beta,
+        gamma: smoothRef.current.gamma,
       });
       setIsStarted(true);
       setError(null);
     };
 
-    if (!hasPermission && !error) {
-      requestAccess();
-    }
-
-    if (hasPermission) {
-      window.addEventListener("deviceorientation", handleDeviceOrientation);
-    }
-
+    window.addEventListener("deviceorientation", handleDeviceOrientation, true);
     return () => {
-      if (hasPermission) {
-        window.removeEventListener(
-          "deviceorientation",
-          handleDeviceOrientation
-        );
-        setIsStarted(false);
-      }
+      window.removeEventListener(
+        "deviceorientation",
+        handleDeviceOrientation,
+        true,
+      );
     };
-  }, [isSupported, hasPermission, error, requestAccess]);
+  }, [isSupported, hasPermission]);
 
   return {
     orientation,
     isSupported,
     isStarted,
     hasPermission,
+    needsPermissionGesture,
     error,
     requestAccess,
   };

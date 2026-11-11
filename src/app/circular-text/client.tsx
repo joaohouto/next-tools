@@ -1,7 +1,10 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { Copy as CopyIcon, DownloadSimple as DownloadIcon } from "@phosphor-icons/react";
+import {
+  Copy as CopyIcon,
+  DownloadSimple as DownloadIcon,
+} from "@phosphor-icons/react";
 import { copySvgElement, exportSvgElement } from "@/lib/export-image";
 import { Button } from "@/components/ui/button";
 import { CircularTextPreview } from "./circular-text-preview";
@@ -45,15 +48,6 @@ export default function Page() {
 
   return (
     <div className="w-screen h-screen p-3 flex flex-col gap-3 lg:flex-row lg:p-4">
-      {/* Preview area */}
-      <div className="h-[320px] lg:h-auto lg:flex-1 rounded-xl border overflow-hidden flex items-center justify-center bg-center bg-[radial-gradient(theme(colors.neutral.300)_1px,transparent_1px)] dark:bg-[radial-gradient(theme(colors.neutral.800)_1px,transparent_1px)] bg-[size:20px_20px] relative">
-        <CircularTextPreview
-          ref={svgRef}
-          config={config}
-          onOverflowChange={setOverflowWarning}
-        />
-      </div>
-
       {/* Settings sidebar */}
       <div className="flex flex-col rounded-xl border overflow-hidden lg:w-[350px] lg:min-w-[350px] min-h-0">
         <CircularTextSettings
@@ -82,6 +76,15 @@ export default function Page() {
             Baixar SVG
           </Button>
         </div>
+      </div>
+
+      {/* Preview area */}
+      <div className="h-[320px] lg:h-auto lg:flex-1 rounded-xl border overflow-hidden flex items-center justify-center bg-center bg-[radial-gradient(theme(colors.neutral.300)_1px,transparent_1px)] dark:bg-[radial-gradient(theme(colors.neutral.800)_1px,transparent_1px)] bg-[size:20px_20px] relative">
+        <CircularTextPreview
+          ref={svgRef}
+          config={config}
+          onOverflowChange={setOverflowWarning}
+        />
       </div>
     </div>
   );
