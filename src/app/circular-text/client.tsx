@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
-import { CopyIcon, DownloadIcon } from "lucide-react";
+import { Copy as CopyIcon, DownloadSimple as DownloadIcon } from "@phosphor-icons/react";
 import { copySvgElement, exportSvgElement } from "@/lib/export-image";
 import { Button } from "@/components/ui/button";
 import { CircularTextPreview } from "./circular-text-preview";

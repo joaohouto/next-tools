@@ -24,20 +24,20 @@ import {
 } from "@/components/ui/tooltip";
 import {
   Printer,
-  FileDown,
-  Settings2,
+  FileArrowDown as FileDown,
+  Sliders as Settings2,
   BookOpen,
-  AlignJustify,
-  Grid3X3,
-  Music,
+  TextAlignJustify as AlignJustify,
+  GridFour as Grid3X3,
+  MusicNotes as Music,
   Triangle,
   FileText,
   Columns,
   Minus,
   Info,
-  ChevronDown,
-  ChevronUp,
-} from "lucide-react";
+  CaretDown as ChevronDown,
+  CaretUp as ChevronUp,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { PDFDocument, rgb } from "pdf-lib";
 

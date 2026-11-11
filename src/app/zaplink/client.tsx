@@ -17,14 +17,14 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 import {
   AppWindow,
   ArrowUpRight,
-  Calendar,
+  CalendarBlank as Calendar,
   Copy,
-  Edit,
-  MessageSquare,
+  PencilSimple as Edit,
+  ChatText as MessageSquare,
   Plus,
-  Settings,
+  Gear as Settings,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { Label } from "@/components/ui/label";
 import { useHotkeys } from "react-hotkeys-hook";
 import { toast } from "sonner";

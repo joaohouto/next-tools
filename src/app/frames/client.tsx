@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ArrowLeft, Film, TriangleAlert } from "lucide-react";
+import { ArrowLeft, FilmStrip as Film, Warning as TriangleAlert } from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 import FileDropzone from "@/components/file-dropzone";

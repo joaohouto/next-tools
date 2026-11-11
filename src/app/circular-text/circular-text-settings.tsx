@@ -16,7 +16,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { ScrubbableNumberField } from "@/components/ui/scrubbable-number-field";
 import { FontCombobox } from "./font-combobox";
-import { AlertTriangle } from "lucide-react";
+import { Warning as AlertTriangle } from "@phosphor-icons/react";
 import { getFont } from "./fonts";
 import { stepFor, toPx, fromPx, type Unit } from "./units";
 import type { CircularTextConfig, TextAlign } from "./types";

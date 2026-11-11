@@ -14,7 +14,7 @@ import { Input } from "@/components/ui/input";
 import { Tooltip, TooltipContent, TooltipTrigger } from "./ui/tooltip";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { ScrollArea } from "./ui/scroll-area";
-import { SmileIcon, GridIcon } from "lucide-react";
+import { Smiley as SmileIcon, SquaresFour as GridIcon } from "@phosphor-icons/react";
 import type { IconSource } from "@/app/icon/types";
 import { cn } from "@/lib/utils";
 
@@ -62,7 +62,7 @@ export const IconPickerInput = ({
             <TabsList className="w-full">
               <TabsTrigger className="flex-1 gap-1.5" value="lucide">
                 <GridIcon className="size-3.5" />
-                Ícones Lucide
+                Ícones Phosphor
               </TabsTrigger>
               <TabsTrigger className="flex-1 gap-1.5" value="emoji">
                 <SmileIcon className="size-3.5" />
@@ -141,12 +141,12 @@ const LucideIconPicker = ({
           : `${iconCount} ícones disponíveis`}{" "}
         ·{" "}
         <a
-          href="https://lucide.dev/icons/"
+          href="https://phosphoricons.com/"
           target="_blank"
           rel="noopener noreferrer"
           className="underline hover:text-foreground transition-colors"
         >
-          lucide.dev
+          phosphoricons.com
         </a>
       </p>
     </div>

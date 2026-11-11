@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect } from "react";
-import { ArrowLeft, Images, ImageIcon } from "lucide-react";
+import { ArrowLeft, Images, Image as ImageIcon } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { CHECKERBOARD } from "./types";
 

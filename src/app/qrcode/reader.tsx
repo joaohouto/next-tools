@@ -2,7 +2,7 @@
 
 import ImageDropzone from "@/components/image-dropzone";
 import { Button } from "@/components/ui/button";
-import { Copy, ExternalLink, QrCode } from "lucide-react";
+import { Copy, ArrowSquareOut as ExternalLink, QrCode } from "@phosphor-icons/react";
 import { useState, useEffect } from "react";
 import { BrowserQRCodeReader } from "@zxing/browser";
 import { toast } from "sonner";

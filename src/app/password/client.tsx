@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Copy, RefreshCw, Shield, ShieldCheck } from "lucide-react";
+import { Copy, ArrowsClockwise as RefreshCw, Shield, ShieldCheck } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { generatePassword } from "@/lib/generate-password";

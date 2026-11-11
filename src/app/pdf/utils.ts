@@ -17,23 +17,137 @@ export function fmt(b: number) {
   return `${(b / 1048576).toFixed(2)} MB`;
 }
 
-export async function getPdfjs() {
-  const pdfjs = await import("pdfjs-dist");
-  pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
-  return pdfjs;
+let pdfjsPromise: Promise<typeof import("pdfjs-dist")> | null = null;
+
+export function getPdfjs() {
+  if (!pdfjsPromise) {
+    pdfjsPromise = import("pdfjs-dist").then((pdfjs) => {
+      pdfjs.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
+      return pdfjs;
+    });
+  }
+  return pdfjsPromise;
+}
+
+export async function canvasToObjectUrl(
+  canvas: HTMLCanvasElement,
+  quality = 0.78,
+): Promise<string> {
+  return new Promise((resolve) => {
+    canvas.toBlob(
+      (blob) => {
+        if (blob) {
+          resolve(URL.createObjectURL(blob));
+        } else {
+          resolve(canvas.toDataURL("image/jpeg", quality));
+        }
+        canvas.width = 0;
+        canvas.height = 0;
+      },
+      "image/jpeg",
+      quality,
+    );
+  });
+}
+
+export async function renderPdfPageThumb(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  page: any,
+  maxPx = 260,
+  quality = 0.78,
+): Promise<string> {
+  const baseVp = page.getViewport({ scale: 1 });
+  const maxDim = Math.max(baseVp.width, baseVp.height, 1);
+  const scale = Math.min(1.5, maxPx / maxDim);
+  const vp = page.getViewport({ scale });
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.max(1, Math.floor(vp.width));
+  canvas.height = Math.max(1, Math.floor(vp.height));
+  await page.render({ canvasContext: canvas.getContext("2d")!, viewport: vp }).promise;
+  page.cleanup?.();
+  return canvasToObjectUrl(canvas, quality);
+}
+
+// ─── Concurrency queue & WeakMap caches for PDF covers and page thumbnails ────
+
+const MAX_CONCURRENT_COVERS = 3;
+let activeCoverTasks = 0;
+const coverQueue: Array<() => void> = [];
+
+function runWithCoverLimit<T>(fn: () => Promise<T>): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const start = () => {
+      activeCoverTasks++;
+      fn()
+        .then(resolve, reject)
+        .finally(() => {
+          activeCoverTasks--;
+          const next = coverQueue.shift();
+          if (next) next();
+        });
+    };
+    if (activeCoverTasks < MAX_CONCURRENT_COVERS) {
+      start();
+    } else {
+      coverQueue.push(start);
+    }
+  });
+}
+
+export interface PdfCoverInfo {
+  thumbnail: string;
+  pageCount: number;
+}
+
+const coverCache = new WeakMap<File, Promise<PdfCoverInfo>>();
+const pageThumbCache = new WeakMap<File, Map<number, string>>();
+
+export function getPageThumbCache(file: File): Map<number, string> {
+  let map = pageThumbCache.get(file);
+  if (!map) {
+    map = new Map<number, string>();
+    pageThumbCache.set(file, map);
+  }
+  return map;
+}
+
+export function getPdfCoverInfo(file: File, maxPx = 160): Promise<PdfCoverInfo> {
+  const cached = coverCache.get(file);
+  if (cached) return cached;
+
+  const promise = runWithCoverLimit(async () => {
+    const pdfjs = await getPdfjs();
+    const bytes = await file.arrayBuffer();
+    const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+    try {
+      const pageCount = doc.numPages;
+      const page = await doc.getPage(1);
+      const thumbnail = await renderPdfPageThumb(page, maxPx, 0.78);
+      getPageThumbCache(file).set(1, thumbnail);
+      return { thumbnail, pageCount };
+    } finally {
+      await doc.destroy();
+    }
+  });
+
+  coverCache.set(file, promise);
+  return promise;
 }
 
 export async function renderPage(file: File, pageNum: number, scale: number): Promise<string> {
+  if (pageNum === 1) {
+    const info = await getPdfCoverInfo(file, Math.round(600 * scale));
+    return info.thumbnail;
+  }
   const pdfjs = await getPdfjs();
   const bytes = await file.arrayBuffer();
   const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
-  const page = await doc.getPage(pageNum);
-  const vp = page.getViewport({ scale });
-  const canvas = document.createElement("canvas");
-  canvas.width = vp.width;
-  canvas.height = vp.height;
-  await page.render({ canvasContext: canvas.getContext("2d")!, viewport: vp }).promise;
-  return canvas.toDataURL("image/jpeg", 0.82);
+  try {
+    const page = await doc.getPage(pageNum);
+    return await renderPdfPageThumb(page, Math.round(600 * scale), 0.8);
+  } finally {
+    await doc.destroy();
+  }
 }
 
 export async function toPng(file: File): Promise<ArrayBuffer> {

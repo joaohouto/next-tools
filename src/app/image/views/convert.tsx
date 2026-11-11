@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Download, Trash2, Check, X, ArrowRight } from "lucide-react";
+import { DownloadSimple as Download, Trash as Trash2, Check, X, ArrowRight } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { toast } from "sonner";

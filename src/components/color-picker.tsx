@@ -8,7 +8,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { Paintbrush } from "lucide-react";
+import { PaintBrush as Paintbrush } from "@phosphor-icons/react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./ui/tabs";
 import { useMemo } from "react";
 

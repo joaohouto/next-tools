@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback } from "react";
-import { Download, Trash2, Plus, Check, X } from "lucide-react";
+import { DownloadSimple as Download, Trash as Trash2, Plus, Check, X } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import FileDropzone from "@/components/file-dropzone";

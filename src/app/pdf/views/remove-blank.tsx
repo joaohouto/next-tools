@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { PDFDocument } from "pdf-lib";
-import { Eraser, ArrowLeft, ArrowRight, AlertTriangle, Check } from "lucide-react";
+import { Eraser, ArrowLeft, ArrowRight, Warning as AlertTriangle, Check } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";

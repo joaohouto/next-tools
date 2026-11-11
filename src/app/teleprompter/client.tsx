@@ -2,17 +2,17 @@
 
 import { Button } from "@/components/ui/button";
 import {
-  AArrowDown,
-  AArrowUp,
-  CircleArrowDown,
-  CircleArrowUp,
-  FlipHorizontal,
+  TextOutdent as AArrowDown,
+  TextIndent as AArrowUp,
+  ArrowCircleDown as CircleArrowDown,
+  ArrowCircleUp as CircleArrowUp,
+  ArrowsLeftRight as FlipHorizontal,
   Pause,
   Play,
   Rabbit,
-  Turtle,
-  RotateCcw,
-} from "lucide-react";
+  Bird as Turtle,
+  ArrowCounterClockwise as RotateCcw,
+} from "@phosphor-icons/react";
 import { useEffect, useRef, useState } from "react";
 
 export default function Teleprompter() {
@@ -116,7 +116,7 @@ export default function Teleprompter() {
         Seu conteúdo aqui...
       </div>
 
-      <nav className="fixed bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-1 p-2 rounded-2xl backdrop-blur-md bg-background/80 border shadow-lg">
+      <nav className="liquid-glass fixed bottom-5 left-1/2 -translate-x-1/2 flex items-center gap-1 p-2 rounded-2xl">
         <Button
           size="icon"
           variant={isPlaying ? "default" : "ghost"}

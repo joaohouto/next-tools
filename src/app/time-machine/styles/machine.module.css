@@ -1,0 +1,126 @@
+.viewport {
+  min-height: 100dvh;
+  background-color: var(--tm-graphite, #14171A);
+  background-image:
+    radial-gradient(circle at 14% 10%, rgba(224, 182, 92, 0.1), transparent 48%),
+    radial-gradient(circle at 86% 88%, rgba(61, 224, 230, 0.06), transparent 45%),
+    url("/time-machine/textures/brushed-steel.svg");
+  background-size: cover, cover, cover;
+  background-position: center, center, center;
+  background-repeat: no-repeat, no-repeat, no-repeat;
+  color: var(--tm-cream, #E8DCC0);
+  position: relative;
+  overflow-x: hidden;
+  user-select: none;
+}
+
+.cabinetFrame {
+  background:
+    linear-gradient(135deg, rgba(58, 66, 74, 0.96) 0%, rgba(38, 43, 48, 0.98) 55%, rgba(20, 23, 26, 0.99) 100%);
+  border: 3px solid var(--tm-brass-aged, #B58B3C);
+  box-shadow:
+    inset 2px 2px 0 rgba(224, 182, 92, 0.45),
+    inset -3px -3px 8px rgba(0, 0, 0, 0.85),
+    0 24px 64px rgba(0, 0, 0, 0.88),
+    0 0 0 1px #0b0d0f;
+  border-radius: 16px;
+  position: relative;
+}
+
+.steelModule {
+  background:
+    linear-gradient(140deg, #2d3339 0%, #202429 65%, #16191d 100%);
+  border: 1.5px solid #3A424A;
+  box-shadow:
+    inset 1px 1px 0 rgba(138, 148, 158, 0.28),
+    inset -2px -2px 6px rgba(0, 0, 0, 0.72),
+    0 4px 12px rgba(0, 0, 0, 0.45);
+  border-radius: 10px;
+  position: relative;
+}
+
+.brassBezel {
+  background:
+    linear-gradient(135deg, #E0B65C 0%, #B58B3C 48%, #8C5A2B 100%);
+  border: 1px solid #3A2A08;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 245, 210, 0.6),
+    inset -1px -1px 2px rgba(40, 22, 5, 0.8),
+    0 3px 8px rgba(0, 0, 0, 0.55);
+}
+
+.brassPlaque {
+  background:
+    linear-gradient(135deg, #E0B65C 0%, #B58B3C 55%, #8C5A2B 100%);
+  color: #1c1306;
+  border: 1.5px solid #4a3210;
+  box-shadow:
+    inset 1px 1px 0 rgba(255, 246, 214, 0.65),
+    inset -1px -1px 2px rgba(0, 0, 0, 0.55),
+    0 2px 5px rgba(0, 0, 0, 0.5);
+  border-radius: 5px;
+  text-shadow: 0 1px 0 rgba(255, 240, 200, 0.4);
+}
+
+.ledScreen {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 28%),
+    radial-gradient(circle at 50% 35%, #141006 0%, #070605 100%);
+  border: 2px solid #3A424A;
+  box-shadow:
+    inset 0 3px 10px rgba(0, 0, 0, 0.96),
+    inset 0 0 18px rgba(255, 176, 0, 0.08),
+    0 1px 0 rgba(138, 148, 158, 0.25);
+  border-radius: 7px;
+  position: relative;
+}
+
+.segmentWrap {
+  position: relative;
+  display: inline-block;
+  line-height: 1;
+}
+
+.segmentGhost {
+  color: var(--tm-amber-dim, #3A2A08);
+  opacity: 0.52;
+  user-select: none;
+  pointer-events: none;
+}
+
+.segmentActive {
+  position: absolute;
+  inset: 0;
+  color: var(--tm-amber, #FFB000);
+  text-shadow:
+    0 0 8px rgba(255, 176, 0, 0.65),
+    0 0 18px rgba(255, 176, 0, 0.28);
+  transition: filter 120ms ease-out, transform 120ms ease-out;
+}
+
+.segmentFlash {
+  filter: brightness(1.65);
+}
+
+@keyframes shakeLight {
+  0%, 100% { transform: translate(0, 0); }
+  25% { transform: translate(-1.5px, 1px); }
+  50% { transform: translate(1.5px, -1px); }
+  75% { transform: translate(-1px, -1.5px); }
+}
+
+@keyframes shakeHeavy {
+  0%, 100% { transform: translate(0, 0) rotate(0deg); }
+  20% { transform: translate(-4px, 2px) rotate(-0.4deg); }
+  40% { transform: translate(4px, -3px) rotate(0.4deg); }
+  60% { transform: translate(-3px, -2px) rotate(-0.3deg); }
+  80% { transform: translate(3px, 3px) rotate(0.3deg); }
+}
+
+.shakeCharging {
+  animation: shakeLight 0.14s infinite;
+}
+
+.shakeCritical {
+  animation: shakeHeavy 0.09s infinite;
+}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Download, ArrowLeft, ArrowRight, Minimize2 } from "lucide-react";
+import { DownloadSimple as Download, ArrowLeft, ArrowRight, ArrowsIn as Minimize2 } from "@phosphor-icons/react";
 import { Spinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";

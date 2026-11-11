@@ -2,11 +2,11 @@
 
 import { useState, useCallback, useEffect } from "react";
 import {
-  ShieldAlert, MapPin, FileText, Image,
-  Music, Archive, Copy, Download, RefreshCw, AlertTriangle,
-  CheckCircle, Info, Fingerprint, Hash, BarChart2,
-  Eye, ScanSearch, ExternalLink, GitCompare, Clock, Zap, ShieldOff,
-} from "lucide-react";
+  ShieldWarning as ShieldAlert, MapPin, FileText, Image,
+  MusicNotes as Music, FileArchive as Archive, Copy, DownloadSimple as Download, ArrowsClockwise as RefreshCw, Warning as AlertTriangle,
+  CheckCircle, Info, Fingerprint, Hash, ChartBar as BarChart2,
+  Eye, MagnifyingGlass as ScanSearch, ArrowSquareOut as ExternalLink, GitDiff as GitCompare, Clock, Lightning as Zap, ShieldSlash as ShieldOff,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";

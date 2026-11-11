@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import {
-  ImageDown, Scaling, Repeat2, BookImage, Eraser, PenTool, Palette as PaletteIcon,
-} from "lucide-react";
+  FileArrowDown as ImageDown, ArrowsOut as Scaling, ArrowsClockwise as Repeat2, BookOpen as BookImage, Eraser, PenNib as PenTool, Palette as PaletteIcon,
+} from "@phosphor-icons/react";
 import { type ImageMode } from "../types";
 import { fmt } from "../helpers";
 import { ActionCard, BackBtn } from "../shared";

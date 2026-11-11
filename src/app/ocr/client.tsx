@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback } from "react";
-import { ScanText, Copy, Check, ImageUp, X } from "lucide-react";
+import { Scan as ScanText, Copy, Check, ImageSquare as ImageUp, X } from "@phosphor-icons/react";
 import Tesseract from "tesseract.js";
 import { toast } from "sonner";
 import { Spinner } from "@/components/spinner";

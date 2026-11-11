@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, useRef } from "react";
-import { SearchIcon, UploadIcon } from "lucide-react";
+import { MagnifyingGlass as SearchIcon, UploadSimple as UploadIcon } from "@phosphor-icons/react/dist/ssr";
 
 import { DailySaying } from "./sayings";
 

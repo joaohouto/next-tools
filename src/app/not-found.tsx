@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { AlertCircle, ChevronLeft } from "lucide-react";
+import { WarningCircle as AlertCircle, CaretLeft as ChevronLeft } from "@phosphor-icons/react/dist/ssr";
 import Link from "next/link";
 
 export default function NotFound() {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
-import { UploadIcon } from "lucide-react";
+import { UploadSimple as UploadIcon } from "@phosphor-icons/react";
 import { Spinner } from "./spinner";
 import { cn } from "@/lib/utils";
 

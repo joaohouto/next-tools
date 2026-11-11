@@ -1,64 +1,113 @@
 "use client";
 
-import { useState, useEffect, type DragEvent } from "react";
+import { useState, useEffect, useRef, type DragEvent } from "react";
 import { PDFDocument, degrees } from "pdf-lib";
 import {
-  GripVertical, Trash2, Download, ArrowLeft, ArrowRight,
-  RotateCcw, RotateCw, Check,
-} from "lucide-react";
+  DotsSixVertical as GripVertical, Trash as Trash2, DownloadSimple as Download, ArrowLeft, ArrowRight,
+  ArrowCounterClockwise as RotateCcw, ArrowClockwise as RotateCw, Check,
+} from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { motion } from "motion/react";
+import { useDragAutoScroll } from "@/hooks/use-drag-auto-scroll";
 import { type PageRot, type ViewProps } from "../types";
-import { getPdfjs, makePdfFile, triggerBytesDownload } from "../utils";
+import {
+  getPdfjs, getPageThumbCache, renderPdfPageThumb,
+  makePdfFile, triggerBytesDownload,
+} from "../utils";
 
 function ThumbSkeleton({ className }: { className?: string }) {
   return <div className={cn("bg-muted animate-pulse rounded", className)} />;
 }
 
 export function OrganizeView({ file, pageCount, onBack, onUseResult }: ViewProps) {
-  const [pages, setPages] = useState<PageRot[]>([]);
+  const [pages, setPages] = useState<PageRot[]>(() => {
+    const cache = getPageThumbCache(file);
+    return Array.from({ length: pageCount }, (_, i) => ({
+      number: i + 1,
+      thumb: cache.get(i + 1) ?? null,
+      existingDeg: 0,
+      delta: 0,
+      deleted: false,
+    }));
+  });
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [saving, setSaving] = useState(false);
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
   const [dragIdx, setDragIdx] = useState<number | null>(null);
   const [overIdx, setOverIdx] = useState<number | null>(null);
+  const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let cancelled = false;
+    const cache = getPageThumbCache(file);
+
     (async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let pdfjsDoc: any = null;
       try {
         const bytes = await file.arrayBuffer();
+        if (cancelled) return;
+
         const doc = await PDFDocument.load(bytes);
         const existingRots = doc.getPages().map((p) => p.getRotation().angle);
+        if (cancelled) return;
 
         setPages(
           Array.from({ length: pageCount }, (_, i) => ({
             number: i + 1,
-            thumb: null,
+            thumb: cache.get(i + 1) ?? null,
             existingDeg: existingRots[i] ?? 0,
             delta: 0,
             deleted: false,
           })),
         );
 
+        const missingNums = Array.from({ length: pageCount }, (_, i) => i + 1).filter(
+          (n) => !cache.has(n),
+        );
+        if (missingNums.length === 0) return;
+
         const pdfjs = await getPdfjs();
-        const pdfjsDoc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
-        for (let n = 1; n <= pageCount; n++) {
-          if (controller.signal.aborted) break;
+        pdfjsDoc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+
+        let pendingBatch = new Map<number, string>();
+        let rafScheduled = false;
+
+        const flushBatch = () => {
+          rafScheduled = false;
+          if (cancelled || pendingBatch.size === 0) return;
+          const batch = pendingBatch;
+          pendingBatch = new Map();
+          setPages((prev) =>
+            prev.map((p) => (batch.has(p.number) ? { ...p, thumb: batch.get(p.number)! } : p)),
+          );
+        };
+
+        for (const n of missingNums) {
+          if (cancelled) break;
           const page = await pdfjsDoc.getPage(n);
-          const vp = page.getViewport({ scale: 0.4 });
-          const canvas = document.createElement("canvas");
-          canvas.width = vp.width;
-          canvas.height = vp.height;
-          await page.render({ canvasContext: canvas.getContext("2d")!, viewport: vp }).promise;
-          const dataUrl = canvas.toDataURL("image/jpeg", 0.75);
-          setPages((prev) => prev.map((p) => (p.number === n ? { ...p, thumb: dataUrl } : p)));
+          if (cancelled) break;
+          const url = await renderPdfPageThumb(page, 260, 0.76);
+          cache.set(n, url);
+          pendingBatch.set(n, url);
+          if (!rafScheduled) {
+            rafScheduled = true;
+            requestAnimationFrame(flushBatch);
+          }
         }
-      } catch { /* silent */ }
+        flushBatch();
+      } catch {
+        /* silent */
+      } finally {
+        await pdfjsDoc?.destroy?.();
+      }
     })();
-    return () => controller.abort();
+
+    return () => {
+      cancelled = true;
+    };
   }, [file, pageCount]);
 
   const applyDelta = (nums: number[], deg: number) => {
@@ -90,21 +139,62 @@ export function OrganizeView({ file, pageCount, onBack, onUseResult }: ViewProps
     });
 
   // DnD handlers
-  const onDragStart = (i: number) => setDragIdx(i);
-  const onDragEnd = () => { setDragIdx(null); setOverIdx(null); };
-  const onDragOver = (e: DragEvent, i: number) => { e.preventDefault(); setOverIdx(i); };
-  const onDrop = (e: DragEvent, to: number) => {
-    e.preventDefault();
-    if (dragIdx === null || dragIdx === to) { setDragIdx(null); setOverIdx(null); return; }
-    setPages((prev) => {
-      const next = [...prev];
-      const [moved] = next.splice(dragIdx, 1);
-      next.splice(to, 0, moved);
-      return next;
-    });
+  const commitMove = (from: number | null, to: number | null) => {
+    if (from !== null && to !== null && from !== to) {
+      setPages((prev) => {
+        const next = [...prev];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        return next;
+      });
+      setResultBytes(null);
+    }
     setDragIdx(null);
     setOverIdx(null);
-    setResultBytes(null);
+  };
+
+  useDragAutoScroll(
+    dragIdx !== null,
+    setOverIdx,
+    () => commitMove(dragIdx, overIdx),
+  );
+
+  const onDragStart = (i: number) => {
+    setDragIdx(i);
+    setOverIdx(i);
+  };
+  const onDragEnd = () => {
+    setDragIdx(null);
+    setOverIdx(null);
+  };
+  const onDragOver = (e: DragEvent, i: number) => {
+    e.preventDefault();
+    if (overIdx !== i) setOverIdx(i);
+  };
+  const onDrop = (e: DragEvent, to: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    commitMove(dragIdx, to);
+  };
+
+  const getSlotShift = (i: number) => {
+    if (dragIdx === null || overIdx === null || dragIdx === overIdx) {
+      return { x: 0, y: 0 };
+    }
+    let targetSlot = i;
+    if (dragIdx < overIdx && i > dragIdx && i <= overIdx) {
+      targetSlot = i - 1;
+    } else if (dragIdx > overIdx && i >= overIdx && i < dragIdx) {
+      targetSlot = i + 1;
+    }
+    if (targetSlot === i) return { x: 0, y: 0 };
+    const curEl = slotRefs.current[i];
+    const targetEl = slotRefs.current[targetSlot];
+    if (!curEl || !targetEl) return { x: 0, y: 0 };
+    return {
+      x: targetEl.offsetLeft - curEl.offsetLeft,
+      y: targetEl.offsetTop - curEl.offsetTop,
+    };
   };
 
   const allNums = pages.map((p) => p.number);
@@ -139,6 +229,7 @@ export function OrganizeView({ file, pageCount, onBack, onUseResult }: ViewProps
   };
 
   const deletedCount = pages.filter((p) => p.deleted).length;
+  const isDragging = dragIdx !== null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -172,7 +263,7 @@ export function OrganizeView({ file, pageCount, onBack, onUseResult }: ViewProps
 
       {/* Selection toolbar */}
       {selected.size > 0 && (
-        <div className="flex flex-wrap items-center gap-2 p-2.5 border rounded-lg bg-primary/5">
+        <div className="liquid-glass-subtle sticky top-3 z-20 flex flex-wrap items-center gap-2 p-2.5 rounded-xl">
           <span className="text-xs text-muted-foreground flex-1">
             {selected.size} página{selected.size !== 1 ? "s" : ""} selecionada{selected.size !== 1 ? "s" : ""}
           </span>
@@ -203,123 +294,151 @@ export function OrganizeView({ file, pageCount, onBack, onUseResult }: ViewProps
         {pages.map((p, i) => {
           const isSelected = selected.has(p.number);
           const rotated = p.delta % 180 !== 0;
+          const { x, y } = getSlotShift(i);
+          const isBeingDragged = dragIdx === i;
+          const isMovedAway = isBeingDragged && overIdx !== null && overIdx !== dragIdx;
+          const isDropSlot = isDragging && (overIdx === i || (overIdx === null && isBeingDragged));
+
           return (
-            <motion.div
+            <div
               key={p.number}
-              layout
-              initial={{ opacity: 0, scale: 0.9 }}
-              animate={{ opacity: dragIdx === i ? 0.4 : 1, scale: 1 }}
-              transition={{ duration: 0.2 }}
-              draggable
-              onDragStart={() => onDragStart(i)}
-              onDragEnd={onDragEnd}
+              ref={(el) => { slotRefs.current[i] = el; }}
+              data-drag-index={i}
               onDragOver={(e) => onDragOver(e as unknown as DragEvent, i)}
               onDrop={(e) => onDrop(e as unknown as DragEvent, i)}
-              className={cn(
-                "flex flex-col items-center gap-1",
-                overIdx === i && dragIdx !== i && "ring-2 ring-primary ring-offset-2 rounded-lg",
-              )}
+              className="relative"
             >
-              <div className="relative w-full">
-                {/* Drag handle */}
-                <div className="absolute top-1 left-1 z-10 cursor-grab active:cursor-grabbing p-0.5 rounded bg-black/20 hover:bg-black/40 transition-colors">
-                  <GripVertical size={10} className="text-white" />
-                </div>
+              {/* Placeholder "abrindo espaço" onde a página será inserida */}
+              <div
+                className={cn(
+                  "absolute inset-0 rounded-lg border-2 border-dashed transition-all duration-200 pointer-events-none",
+                  isDropSlot
+                    ? "border-primary/60 bg-primary/5 opacity-100 scale-100"
+                    : "border-transparent bg-transparent opacity-0 scale-95",
+                )}
+              />
 
-                {/* Delete button */}
-                <button
-                  onClick={() => toggleDelete(p.number)}
-                  className={cn(
-                    "absolute top-1 right-1 z-10 p-0.5 rounded transition-colors",
-                    p.deleted
-                      ? "bg-destructive text-destructive-foreground"
-                      : "bg-black/20 hover:bg-destructive hover:text-destructive-foreground text-white",
-                  )}
-                  title={p.deleted ? "Restaurar página" : "Excluir página"}
-                >
-                  <Trash2 size={10} />
-                </button>
-
-                {/* Page card */}
-                <motion.button
-                  onClick={() => toggle(p.number)}
-                  animate={{ opacity: p.deleted ? 0.35 : 1 }}
-                  whileDrag={{ scale: 1.05, boxShadow: "0 8px 24px rgba(0,0,0,0.2)", zIndex: 50 }}
-                  transition={{ duration: 0.15 }}
-                  className={cn(
-                    "relative w-full rounded-lg border-2 overflow-hidden transition-colors focus:outline-none",
-                    isSelected ? "border-primary ring-1 ring-primary" : "border-transparent hover:border-foreground/30",
-                  )}
-                >
-                  <div className="w-full aspect-square bg-muted flex items-center justify-center overflow-hidden">
-                    {p.thumb ? (
-                      <img
-                        src={p.thumb}
-                        alt={`Página ${p.number}`}
-                        className="object-contain transition-transform duration-200"
-                        style={{
-                          transform: `rotate(${p.delta}deg)`,
-                          maxWidth: rotated ? "70%" : "100%",
-                          maxHeight: rotated ? "70%" : "100%",
-                          width: rotated ? undefined : "100%",
-                          height: rotated ? undefined : "100%",
-                        }}
-                      />
-                    ) : (
-                      <ThumbSkeleton className="w-full h-full" />
-                    )}
+              <motion.div
+                draggable
+                onDragStart={() => onDragStart(i)}
+                onDragEnd={onDragEnd}
+                animate={{
+                  x,
+                  y,
+                  opacity: isMovedAway ? 0 : isBeingDragged ? 0.35 : 1,
+                  scale: isMovedAway ? 0.92 : isBeingDragged ? 0.96 : 1,
+                }}
+                transition={{
+                  duration: isDragging ? 0.22 : 0,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className={cn(
+                  "relative z-10 flex flex-col items-center gap-1",
+                  isMovedAway && "pointer-events-none",
+                )}
+              >
+                <div className="relative w-full">
+                  {/* Drag handle */}
+                  <div className="absolute top-1 left-1 z-10 cursor-grab active:cursor-grabbing p-0.5 rounded bg-black/20 hover:bg-black/40 transition-colors">
+                    <GripVertical size={10} className="text-white" />
                   </div>
 
-                  {isSelected && (
-                    <div className="absolute top-1 right-1">
-                      <div className="bg-primary rounded-full p-0.5">
-                        <Check size={10} className="text-primary-foreground" strokeWidth={3} />
-                      </div>
-                    </div>
-                  )}
-
-                  {p.delta !== 0 && (
-                    <div className="absolute bottom-0 left-0 right-0 bg-primary/80 text-primary-foreground text-[9px] text-center py-0.5 font-medium">
-                      +{p.delta}°
-                    </div>
-                  )}
-
-                  {p.deleted && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-destructive/10">
-                      <span className="text-[10px] font-bold text-destructive bg-background/80 px-1 rounded">excluir</span>
-                    </div>
-                  )}
-                </motion.button>
-              </div>
-
-              <span className="text-[10px] text-muted-foreground">{p.number}</span>
-
-              <div className="flex items-center gap-1">
-                <button
-                  onClick={() => applyDelta([p.number], -90)}
-                  className="p-1 rounded hover:bg-muted transition-colors"
-                  title="Girar 90° para a esquerda"
-                >
-                  <RotateCcw size={12} className="text-muted-foreground" />
-                </button>
-                {p.delta !== 0 && (
+                  {/* Delete button */}
                   <button
-                    onClick={() => resetDelta([p.number])}
-                    className="px-1 rounded hover:bg-muted transition-colors text-[9px] text-muted-foreground font-medium"
-                    title="Redefinir rotação"
+                    onClick={() => toggleDelete(p.number)}
+                    className={cn(
+                      "absolute top-1 right-1 z-10 p-0.5 rounded transition-colors",
+                      p.deleted
+                        ? "bg-destructive text-destructive-foreground"
+                        : "bg-black/20 hover:bg-destructive hover:text-destructive-foreground text-white",
+                    )}
+                    title={p.deleted ? "Restaurar página" : "Excluir página"}
                   >
-                    ↺
+                    <Trash2 size={10} />
                   </button>
-                )}
-                <button
-                  onClick={() => applyDelta([p.number], 90)}
-                  className="p-1 rounded hover:bg-muted transition-colors"
-                  title="Girar 90° para a direita"
-                >
-                  <RotateCw size={12} className="text-muted-foreground" />
-                </button>
-              </div>
-            </motion.div>
+
+                  {/* Page card */}
+                  <button
+                    onClick={() => toggle(p.number)}
+                    style={{ opacity: p.deleted ? 0.35 : 1 }}
+                    className={cn(
+                      "relative w-full rounded-lg border-2 overflow-hidden transition-all focus:outline-none",
+                      isSelected ? "border-primary ring-1 ring-primary" : "border-transparent hover:border-foreground/30",
+                    )}
+                  >
+                    <div className="w-full aspect-square bg-muted flex items-center justify-center overflow-hidden">
+                      {p.thumb ? (
+                        <img
+                          src={p.thumb}
+                          alt={`Página ${p.number}`}
+                          draggable={false}
+                          loading="lazy"
+                          decoding="async"
+                          className="object-contain transition-transform duration-200 select-none"
+                          style={{
+                            transform: `rotate(${p.delta}deg)`,
+                            maxWidth: rotated ? "70%" : "100%",
+                            maxHeight: rotated ? "70%" : "100%",
+                            width: rotated ? undefined : "100%",
+                            height: rotated ? undefined : "100%",
+                          }}
+                        />
+                      ) : (
+                        <ThumbSkeleton className="w-full h-full" />
+                      )}
+                    </div>
+
+                    {isSelected && (
+                      <div className="absolute top-1 right-1">
+                        <div className="bg-primary rounded-full p-0.5">
+                          <Check size={10} className="text-primary-foreground" strokeWidth={3} />
+                        </div>
+                      </div>
+                    )}
+
+                    {p.delta !== 0 && (
+                      <div className="absolute bottom-0 left-0 right-0 bg-primary/80 text-primary-foreground text-[9px] text-center py-0.5 font-medium">
+                        +{p.delta}°
+                      </div>
+                    )}
+
+                    {p.deleted && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-destructive/10">
+                        <span className="text-[10px] font-bold text-destructive bg-background/80 px-1 rounded">excluir</span>
+                      </div>
+                    )}
+                  </button>
+                </div>
+
+                <span className="text-[10px] text-muted-foreground">{p.number}</span>
+
+                <div className="flex items-center gap-1">
+                  <button
+                    onClick={() => applyDelta([p.number], -90)}
+                    className="p-1 rounded hover:bg-muted transition-colors"
+                    title="Girar 90° para a esquerda"
+                  >
+                    <RotateCcw size={12} className="text-muted-foreground" />
+                  </button>
+                  {p.delta !== 0 && (
+                    <button
+                      onClick={() => resetDelta([p.number])}
+                      className="px-1 rounded hover:bg-muted transition-colors text-[9px] text-muted-foreground font-medium"
+                      title="Redefinir rotação"
+                    >
+                      ↺
+                    </button>
+                  )}
+                  <button
+                    onClick={() => applyDelta([p.number], 90)}
+                    className="p-1 rounded hover:bg-muted transition-colors"
+                    title="Girar 90° para a direita"
+                  >
+                    <RotateCw size={12} className="text-muted-foreground" />
+                  </button>
+                </div>
+              </motion.div>
+            </div>
           );
         })}
       </div>

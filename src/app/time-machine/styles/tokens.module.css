@@ -1,0 +1,21 @@
+.tokens {
+  --tm-graphite: #14171A;
+  --tm-steel-dark: #262B30;
+  --tm-steel-mid: #3A424A;
+  --tm-steel-light: #8A949E;
+  --tm-brass-aged: #B58B3C;
+  --tm-brass-bright: #E0B65C;
+  --tm-copper-ox: #8C5A2B;
+  --tm-verdigris: #4F7F72;
+  --tm-amber: #FFB000;
+  --tm-amber-dim: #3A2A08;
+  --tm-cyan: #3DE0E6;
+  --tm-red-alert: #FF3B30;
+  --tm-green-ready: #4ADE80;
+  --tm-cream: #E8DCC0;
+
+  --font-orbitron: "Orbitron", var(--font-geist-sans), sans-serif;
+  --font-share-tech: "Share Tech Mono", var(--font-geist-mono), monospace;
+  --font-special-elite: "Special Elite", var(--font-geist-mono), monospace;
+  --font-cinzel: "Cinzel", Georgia, serif;
+}

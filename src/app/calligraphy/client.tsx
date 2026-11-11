@@ -24,13 +24,13 @@ import {
 } from "@/components/ui/tooltip";
 import {
   Printer,
-  Type,
-  Settings2,
+  TextT as Type,
+  Sliders as Settings2,
   FileText,
   BookOpen,
-  RotateCcw,
+  ArrowCounterClockwise as RotateCcw,
   Info,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 
 // ---------------------------------------------------------------------------

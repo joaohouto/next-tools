@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useRef, useState } from "react";
-import { Copy, RotateCcw, AlertTriangle } from "lucide-react";
+import { Copy, ArrowCounterClockwise as RotateCcw, Warning as AlertTriangle } from "@phosphor-icons/react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";

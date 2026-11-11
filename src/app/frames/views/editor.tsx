@@ -5,15 +5,15 @@ import { useHotkeys } from "react-hotkeys-hook";
 import ReactCrop, { type PercentCrop } from "react-image-crop";
 import {
   Camera,
-  ChevronFirst,
-  ChevronLast,
+  CaretLineLeft as ChevronFirst,
+  CaretLineRight as ChevronLast,
   Crop as CropIcon,
   Pause,
   Play,
   SkipBack,
   SkipForward,
   X,
-} from "lucide-react";
+} from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import { Spinner } from "@/components/spinner";

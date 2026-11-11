@@ -1,6 +1,6 @@
 "use client";
 
-import { Copy, ExternalLink } from "lucide-react";
+import { Copy, ArrowSquareOut as ExternalLink } from "@phosphor-icons/react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -21,7 +21,7 @@ export function ShareBar({ coordinate }: ShareBarProps) {
   if (!coordinate) return null;
 
   return (
-    <div className="flex flex-col gap-3 rounded-2xl border bg-muted/20 p-4">
+    <div className="liquid-glass-subtle flex flex-col gap-3 rounded-2xl p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <span className="text-xs uppercase tracking-wide text-muted-foreground">Compartilhar</span>
         <Badge variant="secondary" className="font-mono text-xs tabular-nums">

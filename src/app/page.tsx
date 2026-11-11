@@ -28,7 +28,16 @@ export default function Home() {
   const sortedList = getSortedByUsage(usage);
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center p-6 gap-5">
+    <div className="relative min-h-screen flex flex-col items-center justify-center p-6 gap-5 overflow-hidden">
+      {/* Ambient background glow for Liquid Glass refraction */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
+      >
+        <div className="absolute -top-24 left-1/2 -translate-x-1/2 h-80 w-80 rounded-full bg-primary/5 blur-3xl" />
+        <div className="absolute bottom-12 left-1/3 h-64 w-64 rounded-full bg-muted-foreground/5 blur-3xl" />
+      </div>
+
       <div className="flex flex-col items-center gap-3">
         <Image src="/icon.png" width={64} height={64} alt="tools" />
         <BadgeRotateBorder>tools</BadgeRotateBorder>
@@ -36,9 +45,9 @@ export default function Home() {
 
       <Command
         filter={accentFilter}
-        className="w-full max-w-md rounded-xl border overflow-hidden [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2 [&_[cmdk-item]]:py-3 [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
+        className="liquid-glass w-full max-w-md rounded-2xl overflow-hidden [&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-muted-foreground [&_[cmdk-group]:not([hidden])_~[cmdk-group]]:pt-0 [&_[cmdk-group]]:px-2 [&_[cmdk-input-wrapper]_svg]:h-5 [&_[cmdk-input-wrapper]_svg]:w-5 [&_[cmdk-input]]:h-12 [&_[cmdk-item]]:px-2.5 [&_[cmdk-item]]:py-3 [&_[cmdk-item]]:rounded-lg [&_[cmdk-item]_svg]:h-5 [&_[cmdk-item]_svg]:w-5"
       >
-        <CommandInput autoFocus={!isMobile} placeholder="Pesquisar..." />
+        <CommandInput autoFocus={!isMobile} placeholder="Pesquisar ferramentas..." />
         <CommandList className="max-h-[65vh]">
           <CommandEmpty>Nenhum resultado</CommandEmpty>
           {CATEGORY_ORDER.map((category, i) => (

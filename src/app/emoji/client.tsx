@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import emojiList from "./emoji-list.json";
 import { toast } from "sonner";
 import { Input } from "@/components/ui/input";
-import { Search, X } from "lucide-react";
+import { MagnifyingGlass as Search, X } from "@phosphor-icons/react";
 
 type Emoji = { name: string; emoji: string; keywords?: string[] };
 

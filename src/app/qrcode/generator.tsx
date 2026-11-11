@@ -2,7 +2,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
-import { Copy, Download, QrCode, ImagePlus } from "lucide-react";
+import { Copy, DownloadSimple as Download, QrCode, ImageSquare as ImagePlus } from "@phosphor-icons/react";
 import { copyQRCode, exportQRCode } from "@/lib/export-image";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

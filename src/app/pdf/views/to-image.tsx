@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useCallback, useEffect, useRef } from "react";
-import { Download, ArrowLeft, Copy } from "lucide-react";
+import { DownloadSimple as Download, ArrowLeft, Copy } from "@phosphor-icons/react";
 import { Spinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";

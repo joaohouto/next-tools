@@ -1,8 +1,9 @@
 import Client from "./client";
+
 import type { Metadata } from "next";
 import { PAGE_LIST } from "@/config/page-list";
 
-const pageMeta = PAGE_LIST.find((p) => p.path === "/maquina-do-tempo")!;
+const pageMeta = PAGE_LIST.filter((p) => p.path === "/abnt")[0];
 
 export const metadata: Metadata = {
   title: pageMeta.title,

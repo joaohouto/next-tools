@@ -1,6 +1,6 @@
 "use client";
 
-import { Info } from "lucide-react";
+import { Info } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import {

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { ArrowLeft, CopyIcon, DownloadIcon, LayoutGrid } from "lucide-react";
+import { ArrowLeft, Copy as CopyIcon, DownloadSimple as DownloadIcon, SquaresFour as LayoutGrid } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import FileDropzone from "@/components/file-dropzone";
 import { Spinner } from "@/components/spinner";

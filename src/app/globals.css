@@ -66,6 +66,15 @@
     --sidebar-accent-foreground: 240 5.9% 10%;
     --sidebar-border: 220 13% 91%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Apple Liquid Glass tokens (light) */
+    --glass-bg: rgba(255, 255, 255, 0.66);
+    --glass-bg-subtle: rgba(255, 255, 255, 0.48);
+    --glass-border: rgba(255, 255, 255, 0.72);
+    --glass-border-outer: rgba(15, 23, 42, 0.08);
+    --glass-highlight-top: rgba(255, 255, 255, 0.92);
+    --glass-highlight-bottom: rgba(255, 255, 255, 0.35);
+    --glass-shadow: 0 12px 36px -8px rgba(15, 23, 42, 0.12), 0 2px 8px -2px rgba(15, 23, 42, 0.06);
   }
   .dark {
     --background: 0 0% 3.9%;
@@ -100,6 +109,15 @@
     --sidebar-accent-foreground: 240 4.8% 95.9%;
     --sidebar-border: 240 3.7% 15.9%;
     --sidebar-ring: 217.2 91.2% 59.8%;
+
+    /* Apple Liquid Glass tokens (dark) */
+    --glass-bg: rgba(20, 20, 24, 0.62);
+    --glass-bg-subtle: rgba(26, 26, 30, 0.45);
+    --glass-border: rgba(255, 255, 255, 0.14);
+    --glass-border-outer: rgba(0, 0, 0, 0.45);
+    --glass-highlight-top: rgba(255, 255, 255, 0.24);
+    --glass-highlight-bottom: rgba(255, 255, 255, 0.06);
+    --glass-shadow: 0 16px 40px -8px rgba(0, 0, 0, 0.55), 0 4px 12px -2px rgba(0, 0, 0, 0.35);
   }
 }
 
@@ -109,6 +127,70 @@
   }
   body {
     @apply bg-background text-foreground;
+  }
+}
+
+/* ─── Apple Liquid Glass Surface System ─────────────────────────────────────── */
+@layer components {
+  .liquid-glass {
+    background: linear-gradient(
+      135deg,
+      var(--glass-bg) 0%,
+      var(--glass-bg-subtle) 100%
+    );
+    backdrop-filter: url(#liquid-glass-refraction) blur(22px) saturate(190%);
+    -webkit-backdrop-filter: blur(22px) saturate(190%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-highlight-top),
+      inset 0 -1px 0 0 var(--glass-highlight-bottom),
+      inset 1px 0 0 0 var(--glass-highlight-bottom),
+      inset -1px 0 0 0 var(--glass-highlight-bottom),
+      0 0 0 0.5px var(--glass-border-outer),
+      var(--glass-shadow);
+  }
+
+  .liquid-glass-surface {
+    background: linear-gradient(
+      145deg,
+      var(--glass-bg) 0%,
+      var(--glass-bg-subtle) 100%
+    );
+    backdrop-filter: blur(24px) saturate(190%);
+    -webkit-backdrop-filter: blur(24px) saturate(190%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-highlight-top),
+      inset 0 -1px 0 0 var(--glass-highlight-bottom),
+      0 0 0 0.5px var(--glass-border-outer),
+      var(--glass-shadow);
+  }
+
+  .liquid-glass-pill {
+    background: linear-gradient(
+      135deg,
+      var(--glass-bg) 0%,
+      var(--glass-bg-subtle) 100%
+    );
+    backdrop-filter: url(#liquid-glass-refraction) blur(20px) saturate(200%);
+    -webkit-backdrop-filter: blur(20px) saturate(200%);
+    border: 1px solid var(--glass-border);
+    border-radius: 9999px;
+    box-shadow:
+      inset 0 1px 0.5px 0 var(--glass-highlight-top),
+      inset 0 -1px 0.5px 0 var(--glass-highlight-bottom),
+      0 0 0 0.5px var(--glass-border-outer),
+      var(--glass-shadow);
+  }
+
+  .liquid-glass-subtle {
+    background: var(--glass-bg-subtle);
+    backdrop-filter: blur(16px) saturate(170%);
+    -webkit-backdrop-filter: blur(16px) saturate(170%);
+    border: 1px solid var(--glass-border);
+    box-shadow:
+      inset 0 1px 0 0 var(--glass-highlight-top),
+      0 4px 16px -4px rgba(0, 0, 0, 0.08);
   }
 }
 

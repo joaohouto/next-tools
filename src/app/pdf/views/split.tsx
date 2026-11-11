@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { PDFDocument } from "pdf-lib";
-import { Scissors, Download, ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { Scissors, DownloadSimple as Download, ArrowLeft, ArrowRight, Check } from "@phosphor-icons/react";
 import { Spinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -12,7 +12,10 @@ import { cn } from "@/lib/utils";
 import {
   type SplitStrategy, type SizeUnit, type BookmarkEntry, type SplitPart, type ViewProps,
 } from "../types";
-import { getPdfjs, fmt, makePdfFile, triggerBytesDownload } from "../utils";
+import {
+  getPdfjs, getPageThumbCache, renderPdfPageThumb,
+  fmt, makePdfFile, triggerBytesDownload,
+} from "../utils";
 
 function ThumbSkeleton({ className }: { className?: string }) {
   return <div className={cn("bg-muted animate-pulse rounded", className)} />;
@@ -47,7 +50,7 @@ function buildEqual(pageCount: number, n: number): SplitPart[] {
 
 export function SplitView({ file, pageCount, onBack, onUseResult }: ViewProps) {
   const [strategy, setStrategy] = useState<SplitStrategy>("select");
-  const [thumbs, setThumbs] = useState<Map<number, string>>(new Map());
+  const [thumbs, setThumbs] = useState<Map<number, string>>(() => new Map(getPageThumbCache(file)));
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [everyN, setEveryN] = useState("1");
   const [numParts, setNumParts] = useState("2");
@@ -60,25 +63,52 @@ export function SplitView({ file, pageCount, onBack, onUseResult }: ViewProps) {
   const [splitProgress, setSplitProgress] = useState<string | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
+    let cancelled = false;
+    const cache = getPageThumbCache(file);
+    setThumbs(new Map(cache));
+
+    const missingNums = Array.from({ length: pageCount }, (_, i) => i + 1).filter(
+      (n) => !cache.has(n),
+    );
+    if (missingNums.length === 0) return;
+
     (async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let doc: any = null;
       try {
         const pdfjs = await getPdfjs();
         const bytes = await file.arrayBuffer();
-        const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
-        for (let n = 1; n <= pageCount; n++) {
-          if (controller.signal.aborted) break;
+        if (cancelled) return;
+        doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+
+        let rafScheduled = false;
+        const flush = () => {
+          rafScheduled = false;
+          if (!cancelled) setThumbs(new Map(cache));
+        };
+
+        for (const n of missingNums) {
+          if (cancelled) break;
           const page = await doc.getPage(n);
-          const vp = page.getViewport({ scale: 0.4 });
-          const canvas = document.createElement("canvas");
-          canvas.width = vp.width;
-          canvas.height = vp.height;
-          await page.render({ canvasContext: canvas.getContext("2d")!, viewport: vp }).promise;
-          setThumbs((prev) => new Map(prev).set(n, canvas.toDataURL("image/jpeg", 0.75)));
+          if (cancelled) break;
+          const url = await renderPdfPageThumb(page, 240, 0.75);
+          cache.set(n, url);
+          if (!rafScheduled) {
+            rafScheduled = true;
+            requestAnimationFrame(flush);
+          }
         }
-      } catch { /* silent */ }
+        flush();
+      } catch {
+        /* silent */
+      } finally {
+        await doc?.destroy?.();
+      }
     })();
-    return () => controller.abort();
+
+    return () => {
+      cancelled = true;
+    };
   }, [file, pageCount]);
 
   useEffect(() => {
@@ -303,7 +333,7 @@ export function SplitView({ file, pageCount, onBack, onUseResult }: ViewProps) {
                   )}>
                   <div className="w-full aspect-[3/4] bg-muted flex items-center justify-center overflow-hidden">
                     {thumb
-                      ? <img src={thumb} alt={`Página ${n}`} className="w-full h-full object-cover" />
+                      ? <img src={thumb} alt={`Página ${n}`} loading="lazy" decoding="async" className="w-full h-full object-cover" />
                       : <ThumbSkeleton className="w-full h-full" />}
                   </div>
                   <span className="text-[10px] text-muted-foreground pb-1">{n}</span>

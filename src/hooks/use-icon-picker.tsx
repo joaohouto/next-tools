@@ -1,11 +1,12 @@
 "use client";
 import React, { useMemo, useState } from "react";
-import { icons as LucideIcons } from "lucide-react";
+import * as PhosphorIcons from "@phosphor-icons/react";
+import type { Icon as PhosphorIcon, IconWeight } from "@phosphor-icons/react";
 
 type Icons = {
   name: string;
   friendly_name: string;
-  Component: React.FC<React.ComponentPropsWithoutRef<"svg">>;
+  Component: PhosphorIcon;
 };
 
 export const EMOJI_CATEGORIES: Record<string, string[]> = {
@@ -69,6 +70,8 @@ export const EMOJI_CATEGORIES: Record<string, string[]> = {
   ],
 };
 
+const EXCLUDED_EXPORTS = new Set(["IconContext", "IconBase", "SSRBase"]);
+
 export const useIconPicker = (): {
   search: string;
   setSearch: React.Dispatch<React.SetStateAction<string>>;
@@ -77,12 +80,20 @@ export const useIconPicker = (): {
 } => {
   const icons: Icons[] = useMemo(
     () =>
-      Object.entries(LucideIcons).map(([iconName, IconComponent]) => ({
-        name: iconName,
-        friendly_name: iconName.match(/[A-Z][a-z]+/g)?.join(" ") ?? iconName,
-        Component: IconComponent,
-      })),
-    []
+      Object.entries(PhosphorIcons)
+        .filter(
+          ([iconName, comp]) =>
+            /^[A-Z]/.test(iconName) &&
+            !iconName.endsWith("Icon") &&
+            !EXCLUDED_EXPORTS.has(iconName) &&
+            comp != null,
+        )
+        .map(([iconName, IconComponent]) => ({
+          name: iconName,
+          friendly_name: iconName.match(/[A-Z][a-z]+/g)?.join(" ") ?? iconName,
+          Component: IconComponent as PhosphorIcon,
+        })),
+    [],
   );
 
   const [search, setSearch] = useState("");
@@ -90,12 +101,22 @@ export const useIconPicker = (): {
   const filteredIcons = useMemo(() => {
     if (search === "") return icons;
     return icons.filter((icon) =>
-      icon.name.toLowerCase().includes(search.toLowerCase())
+      icon.name.toLowerCase().includes(search.toLowerCase()),
     );
   }, [icons, search]);
 
   return { search, setSearch, icons: filteredIcons, iconCount: icons.length };
 };
+
+function strokeWidthToWeight(strokeWidth?: number): IconWeight {
+  if (!strokeWidth) return "regular";
+  if (strokeWidth <= 0.5) return "thin";
+  if (strokeWidth <= 1) return "light";
+  if (strokeWidth <= 2) return "regular";
+  if (strokeWidth <= 3) return "bold";
+  if (strokeWidth <= 3.5) return "duotone";
+  return "fill";
+}
 
 export const IconRenderer = ({
   icon,
@@ -107,7 +128,7 @@ export const IconRenderer = ({
   strokeWidth?: number;
   size?: number;
 } & React.ComponentPropsWithoutRef<"svg">) => {
-  const IconComponent = LucideIcons[icon as keyof typeof LucideIcons];
+  const IconComponent = (PhosphorIcons as unknown as Record<string, PhosphorIcon>)[icon];
 
   if (!IconComponent) {
     return null;
@@ -117,7 +138,7 @@ export const IconRenderer = ({
     <IconComponent
       data-slot="icon"
       size={size}
-      strokeWidth={strokeWidth}
+      weight={strokeWidthToWeight(strokeWidth)}
       {...rest}
     />
   );

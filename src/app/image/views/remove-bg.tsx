@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { Download, Copy, RefreshCw, Sparkles, Loader2 } from "lucide-react";
+import { DownloadSimple as Download, Copy, ArrowsClockwise as RefreshCw, Sparkle as Sparkles, SpinnerGap as Loader2 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";

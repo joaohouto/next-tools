@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <radialGradient id="redCap" cx="35%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#FF7B72"/>
+      <stop offset="50%" stop-color="#FF3B30"/>
+      <stop offset="100%" stop-color="#7A110B"/>
+    </radialGradient>
+  </defs>
+  <circle cx="128" cy="128" r="112" fill="#B58B3C" stroke="#3A2A08" stroke-width="6"/>
+  <circle cx="128" cy="128" r="86" fill="url(#redCap)" stroke="#2A0805" stroke-width="5"/>
+</svg>

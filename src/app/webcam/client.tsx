@@ -11,7 +11,7 @@ import {
 } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Camera, Download, Info, FlipHorizontal } from "lucide-react";
+import { Camera, DownloadSimple as Download, Info, ArrowsLeftRight as FlipHorizontal } from "@phosphor-icons/react";
 
 export default function WebcamPage() {
   const videoRef = useRef<HTMLVideoElement>(null);

@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { Camera, Trash2 } from "lucide-react";
+import { Camera, Trash as Trash2 } from "@phosphor-icons/react";
 
 import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/lib/utils";

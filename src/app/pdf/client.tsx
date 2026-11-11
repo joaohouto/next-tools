@@ -3,9 +3,16 @@
 import { useState, useCallback, useRef, useEffect } from "react";
 import { PDFDocument } from "pdf-lib";
 import {
-  FileText, Scissors, FileImage, FileStack,
-  ArrowLeft, LayoutGrid, Minimize2, ArrowRight, Eraser,
-} from "lucide-react";
+  FileText,
+  Scissors,
+  FileImage,
+  Stack as FileStack,
+  ArrowLeft,
+  SquaresFour as LayoutGrid,
+  ArrowsIn as Minimize2,
+  ArrowRight,
+  Eraser,
+} from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 
@@ -159,36 +166,33 @@ export default function PdfTool() {
       return;
     }
 
-    // Multiple / image → straight to merge
-    const items: MergeItem[] = await Promise.all(
-      valid.map(async (file) => {
-        const id = `${file.name}-${Date.now()}-${Math.random()}`;
-        if (isPdf(file)) {
-          let pageCount: number | undefined;
-          try { pageCount = (await PDFDocument.load(await file.arrayBuffer())).getPageCount(); } catch { /**/ }
-          return { id, file, kind: "pdf" as const, pageCount, thumbnail: null };
-        } else {
-          const thumbnail = URL.createObjectURL(file);
-          return { id, file, kind: "image" as const, pageCount: 1, thumbnail };
-        }
-      }),
-    );
+    // Multiple / image → straight to merge (cover & pageCount loaded asynchronously by MergeView)
+    const items: MergeItem[] = valid.map((file) => {
+      const id = `${file.name}-${Date.now()}-${Math.random()}`;
+      if (isPdf(file)) {
+        return { id, file, kind: "pdf" as const, pageCount: undefined, thumbnail: null };
+      } else {
+        const thumbnail = URL.createObjectURL(file);
+        return { id, file, kind: "image" as const, pageCount: 1, thumbnail };
+      }
+    });
     setMergeInitial(items);
     setMode("merge");
   }, []);
 
-  const goMerge = useCallback(async () => {
+  const goMerge = useCallback(() => {
     if (!chosenFile) return;
-    try {
-      const doc = await PDFDocument.load(await chosenFile.arrayBuffer());
-      setMergeInitial([
-        { id: `${chosenFile.name}-${Date.now()}`, file: chosenFile, kind: "pdf", pageCount: doc.getPageCount(), thumbnail: null },
-      ]);
-      setMode("merge");
-    } catch {
-      toast.error("Erro ao carregar PDF.");
-    }
-  }, [chosenFile]);
+    setMergeInitial([
+      {
+        id: `${chosenFile.name}-${Date.now()}`,
+        file: chosenFile,
+        kind: "pdf",
+        pageCount: chosenPageCount || undefined,
+        thumbnail: null,
+      },
+    ]);
+    setMode("merge");
+  }, [chosenFile, chosenPageCount]);
 
   return (
     <div className={cn("p-8 w-full min-h-screen", mode === "idle" && "flex items-center justify-center")}>

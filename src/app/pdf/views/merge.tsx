@@ -2,13 +2,18 @@
 
 import { useState, useEffect, useRef, useCallback, type DragEvent } from "react";
 import { PDFDocument } from "pdf-lib";
-import { GripVertical, Trash2, Download, ArrowLeft, FileText, ArrowRight } from "lucide-react";
+import { DotsSixVertical as GripVertical, Trash as Trash2, DownloadSimple as Download, ArrowLeft, FileText, ArrowRight } from "@phosphor-icons/react";
+import { motion } from "motion/react";
 import { Spinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { useDragAutoScroll } from "@/hooks/use-drag-auto-scroll";
 import { type MergeItem, type ChainSource } from "../types";
-import { isPdf, isImage, fmt, addImagePage, renderPage, ACCEPTED, makePdfFile, triggerBytesDownload } from "../utils";
+import {
+  isPdf, isImage, fmt, addImagePage, getPdfCoverInfo,
+  ACCEPTED, makePdfFile, triggerBytesDownload,
+} from "../utils";
 
 function ThumbSkeleton({ className }: { className?: string }) {
   return <div className={cn("bg-muted animate-pulse rounded", className)} />;
@@ -53,36 +58,48 @@ export function MergeView({ initial, onBack, onUseResult }: MergeViewProps) {
   const [overIdx, setOverIdx] = useState<number | null>(null);
   const [resultBytes, setResultBytes] = useState<Uint8Array | null>(null);
   const objUrls = useRef<string[]>([]);
+  const inFlightIds = useRef<Set<string>>(new Set());
+  const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   useEffect(() => () => objUrls.current.forEach(URL.revokeObjectURL), []);
 
   useEffect(() => {
     items.forEach((item) => {
-      if (item.kind === "pdf" && item.thumbnail === null) {
-        renderPage(item.file, 1, 0.35)
-          .then((dataUrl) =>
-            setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, thumbnail: dataUrl } : i))))
-          .catch(() =>
-            setItems((prev) => prev.map((i) => (i.id === item.id ? { ...i, thumbnail: "" } : i))));
+      if (item.kind === "pdf" && item.thumbnail === null && !inFlightIds.current.has(item.id)) {
+        inFlightIds.current.add(item.id);
+        getPdfCoverInfo(item.file, 160)
+          .then(({ thumbnail, pageCount }) => {
+            setItems((prev) =>
+              prev.map((i) =>
+                i.id === item.id
+                  ? { ...i, thumbnail, pageCount: i.pageCount ?? pageCount }
+                  : i,
+              ),
+            );
+          })
+          .catch(() => {
+            setItems((prev) =>
+              prev.map((i) => (i.id === item.id ? { ...i, thumbnail: "" } : i)),
+            );
+          })
+          .finally(() => {
+            inFlightIds.current.delete(item.id);
+          });
       }
     });
-  }, [items.length]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [items]);
 
-  const addFiles = useCallback(async (files: File[]) => {
-    const newItems: MergeItem[] = await Promise.all(
-      files.map(async (file) => {
-        const id = `${file.name}-${Date.now()}-${Math.random()}`;
-        if (isPdf(file)) {
-          let pageCount: number | undefined;
-          try { pageCount = (await PDFDocument.load(await file.arrayBuffer())).getPageCount(); } catch { /**/ }
-          return { id, file, kind: "pdf" as const, pageCount, thumbnail: null };
-        } else {
-          const url = URL.createObjectURL(file);
-          objUrls.current.push(url);
-          return { id, file, kind: "image" as const, pageCount: 1, thumbnail: url };
-        }
-      }),
-    );
+  const addFiles = useCallback((files: File[]) => {
+    const newItems: MergeItem[] = files.map((file) => {
+      const id = `${file.name}-${Date.now()}-${Math.random()}`;
+      if (isPdf(file)) {
+        return { id, file, kind: "pdf" as const, pageCount: undefined, thumbnail: null };
+      } else {
+        const url = URL.createObjectURL(file);
+        objUrls.current.push(url);
+        return { id, file, kind: "image" as const, pageCount: 1, thumbnail: url };
+      }
+    });
     setItems((p) => [...p, ...newItems]);
     setResultBytes(null);
   }, []);
@@ -99,21 +116,63 @@ export function MergeView({ initial, onBack, onUseResult }: MergeViewProps) {
     setResultBytes(null);
   };
 
-  const onDragStart = (i: number) => setDragIdx(i);
-  const onDragEnd = () => { setDragIdx(null); setOverIdx(null); };
-  const onDragOver = (e: DragEvent, i: number) => { e.preventDefault(); setOverIdx(i); };
-  const onDrop = (e: DragEvent, to: number) => {
-    e.preventDefault();
-    if (dragIdx === null || dragIdx === to) { setDragIdx(null); setOverIdx(null); return; }
-    setItems((p) => {
-      const next = [...p];
-      const [moved] = next.splice(dragIdx, 1);
-      next.splice(to, 0, moved);
-      return next;
-    });
+  const commitMove = (from: number | null, to: number | null) => {
+    if (from !== null && to !== null && from !== to) {
+      setItems((p) => {
+        const next = [...p];
+        const [moved] = next.splice(from, 1);
+        next.splice(to, 0, moved);
+        return next;
+      });
+      setResultBytes(null);
+    }
     setDragIdx(null);
     setOverIdx(null);
-    setResultBytes(null);
+  };
+
+  useDragAutoScroll(
+    dragIdx !== null,
+    setOverIdx,
+    () => commitMove(dragIdx, overIdx),
+  );
+
+  const onDragStart = (i: number) => {
+    setDragIdx(i);
+    setOverIdx(i);
+  };
+  const onDragEnd = () => {
+    setDragIdx(null);
+    setOverIdx(null);
+  };
+  const onDragOver = (e: DragEvent, i: number) => {
+    e.preventDefault();
+    if (overIdx !== i) setOverIdx(i);
+  };
+  const onDrop = (e: DragEvent, to: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    commitMove(dragIdx, to);
+  };
+
+  const getSlotShift = (i: number) => {
+    if (dragIdx === null || overIdx === null || dragIdx === overIdx) {
+      return { x: 0, y: 0, targetSlot: i };
+    }
+    let targetSlot = i;
+    if (dragIdx < overIdx && i > dragIdx && i <= overIdx) {
+      targetSlot = i - 1;
+    } else if (dragIdx > overIdx && i >= overIdx && i < dragIdx) {
+      targetSlot = i + 1;
+    }
+    if (targetSlot === i) return { x: 0, y: 0, targetSlot: i };
+    const curEl = slotRefs.current[i];
+    const targetEl = slotRefs.current[targetSlot];
+    if (!curEl || !targetEl) return { x: 0, y: 0, targetSlot };
+    return {
+      x: targetEl.offsetLeft - curEl.offsetLeft,
+      y: targetEl.offsetTop - curEl.offsetTop,
+      targetSlot,
+    };
   };
 
   const merge = async () => {
@@ -143,6 +202,7 @@ export function MergeView({ initial, onBack, onUseResult }: MergeViewProps) {
   };
 
   const totalPages = items.reduce((s, i) => s + (i.pageCount ?? 0), 0);
+  const isDragging = dragIdx !== null;
 
   return (
     <div className="flex flex-col gap-4">
@@ -160,48 +220,89 @@ export function MergeView({ initial, onBack, onUseResult }: MergeViewProps) {
       )}
 
       <div className="flex flex-col gap-1.5">
-        {items.map((item, i) => (
-          <div
-            key={item.id}
-            draggable
-            onDragStart={() => onDragStart(i)}
-            onDragEnd={onDragEnd}
-            onDragOver={(e) => onDragOver(e as unknown as DragEvent, i)}
-            onDrop={(e) => onDrop(e as unknown as DragEvent, i)}
-            className={cn(
-              "flex items-center gap-3 p-2.5 border rounded-lg bg-muted/30 transition-all select-none",
-              dragIdx === i && "opacity-40",
-              overIdx === i && dragIdx !== i && "ring-2 ring-primary ring-offset-1",
-            )}
-          >
-            <GripVertical size={16} className="text-muted-foreground shrink-0 cursor-grab active:cursor-grabbing" />
-            <span className="text-xs text-muted-foreground w-4 text-center shrink-0">{i + 1}</span>
+        {items.map((item, i) => {
+          const { x, y, targetSlot } = getSlotShift(i);
+          const isBeingDragged = dragIdx === i;
+          const isMovedAway = isBeingDragged && overIdx !== null && overIdx !== dragIdx;
+          const isDropSlot = isDragging && (overIdx === i || (overIdx === null && isBeingDragged));
 
-            <div className="h-14 w-10 shrink-0 rounded overflow-hidden border bg-muted flex items-center justify-center">
-              {item.thumbnail === null ? (
-                <ThumbSkeleton className="w-full h-full" />
-              ) : item.thumbnail ? (
-                <img src={item.thumbnail} alt="" className="w-full h-full object-cover" />
-              ) : (
-                <FileText size={16} className="text-muted-foreground" />
-              )}
+          return (
+            <div
+              key={item.id}
+              ref={(el) => { slotRefs.current[i] = el; }}
+              data-drag-index={i}
+              onDragOver={(e) => onDragOver(e as unknown as DragEvent, i)}
+              onDrop={(e) => onDrop(e as unknown as DragEvent, i)}
+              className="relative"
+            >
+              {/* Placeholder "abrindo espaço" onde o arquivo será inserido */}
+              <div
+                className={cn(
+                  "absolute inset-0 rounded-lg border-2 border-dashed transition-all duration-200 pointer-events-none",
+                  isDropSlot
+                    ? "border-primary/60 bg-primary/5 opacity-100 scale-100"
+                    : "border-transparent bg-transparent opacity-0 scale-95",
+                )}
+              />
+
+              <motion.div
+                draggable
+                onDragStart={() => onDragStart(i)}
+                onDragEnd={onDragEnd}
+                animate={{
+                  x,
+                  y,
+                  opacity: isMovedAway ? 0 : isBeingDragged ? 0.35 : 1,
+                  scale: isMovedAway ? 0.96 : isBeingDragged ? 0.98 : 1,
+                }}
+                transition={{
+                  duration: isDragging ? 0.22 : 0,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className={cn(
+                  "relative z-10 flex items-center gap-3 p-2.5 border rounded-lg bg-background/95 select-none",
+                  isMovedAway && "pointer-events-none",
+                )}
+              >
+                <GripVertical size={16} className="text-muted-foreground shrink-0 cursor-grab active:cursor-grabbing" />
+                <span className="text-xs text-muted-foreground w-4 text-center shrink-0">
+                  {targetSlot + 1}
+                </span>
+
+                <div className="h-14 w-10 shrink-0 rounded overflow-hidden border bg-muted flex items-center justify-center">
+                  {item.thumbnail === null ? (
+                    <ThumbSkeleton className="w-full h-full" />
+                  ) : item.thumbnail ? (
+                    <img
+                      src={item.thumbnail}
+                      alt=""
+                      draggable={false}
+                      loading="lazy"
+                      decoding="async"
+                      className="w-full h-full object-cover select-none"
+                    />
+                  ) : (
+                    <FileText size={16} className="text-muted-foreground" />
+                  )}
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <p className="text-sm font-medium truncate">{item.file.name}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {fmt(item.file.size)}
+                    {item.pageCount != null && ` · ${item.pageCount} pág${item.pageCount !== 1 ? "s" : ""}`}
+                  </p>
+                </div>
+
+                <Button variant="ghost" size="icon"
+                  className="h-7 w-7 text-destructive hover:text-destructive shrink-0"
+                  onClick={() => remove(item.id)}>
+                  <Trash2 size={13} />
+                </Button>
+              </motion.div>
             </div>
-
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-medium truncate">{item.file.name}</p>
-              <p className="text-xs text-muted-foreground">
-                {fmt(item.file.size)}
-                {item.pageCount != null && ` · ${item.pageCount} pág${item.pageCount !== 1 ? "s" : ""}`}
-              </p>
-            </div>
-
-            <Button variant="ghost" size="icon"
-              className="h-7 w-7 text-destructive hover:text-destructive shrink-0"
-              onClick={() => remove(item.id)}>
-              <Trash2 size={13} />
-            </Button>
-          </div>
-        ))}
+          );
+        })}
       </div>
 
       <Button onClick={merge} disabled={merging || items.length < 2}>

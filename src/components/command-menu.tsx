@@ -2,10 +2,8 @@
 
 import * as React from "react";
 import { useRouter, usePathname } from "next/navigation";
-
 import { useHotkeys } from "react-hotkeys-hook";
-
-import { Circle } from "lucide-react";
+import { Circle } from "@phosphor-icons/react";
 
 import {
   CommandDialog,
@@ -18,7 +16,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command";
 import { useTheme } from "next-themes";
-import { getSortedByUsage } from "@/config/page-list";
+import { getSortedByUsage, CATEGORY_ORDER } from "@/config/page-list";
 import { useToolUsage } from "@/hooks/use-tool-usage";
 import { accentFilter } from "@/lib/search";
 
@@ -30,6 +28,12 @@ export function CommandMenu() {
   const { theme, setTheme } = useTheme();
   const { usage, trackUsage } = useToolUsage();
 
+  React.useEffect(() => {
+    const handleOpen = () => setOpen(true);
+    window.addEventListener("open-command-menu", handleOpen);
+    return () => window.removeEventListener("open-command-menu", handleOpen);
+  }, []);
+
   const hotKeysOptions = {
     preventDefault: true,
     enableOnFormTags: true,
@@ -37,7 +41,7 @@ export function CommandMenu() {
   };
 
   useHotkeys(
-    "ctrl+k",
+    "ctrl+k, meta+k",
     () => {
       if (pathname === "/") return;
       setOpen((open) => !open);
@@ -90,24 +94,31 @@ export function CommandMenu() {
 
   return (
     <CommandDialog open={open} onOpenChange={setOpen} filter={accentFilter}>
-      <CommandInput placeholder="Pesquisar..." />
+      <CommandInput placeholder="Pesquisar ferramentas..." />
       <CommandList>
         <CommandEmpty>Sem resultados.</CommandEmpty>
-        <CommandGroup heading="Páginas">
-          {sortedList.map((page) => (
-            <CommandItem
-              key={page.path}
-              onSelect={() => {
-                trackUsage(page.path);
-                router.push(page.path);
-                setOpen(false);
-              }}
-            >
-              {page.icon}
-              <span>{page.title}</span>
-            </CommandItem>
-          ))}
-        </CommandGroup>
+        {CATEGORY_ORDER.map((category, i) => (
+          <React.Fragment key={category}>
+            {i > 0 && <CommandSeparator />}
+            <CommandGroup heading={category}>
+              {sortedList
+                .filter((p) => p.category === category)
+                .map((page) => (
+                  <CommandItem
+                    key={page.path}
+                    onSelect={() => {
+                      trackUsage(page.path);
+                      router.push(page.path);
+                      setOpen(false);
+                    }}
+                  >
+                    {page.icon}
+                    <span>{page.title}</span>
+                  </CommandItem>
+                ))}
+            </CommandGroup>
+          </React.Fragment>
+        ))}
         <CommandSeparator />
         <CommandGroup heading="Comandos">
           {COMMAND_LIST.map((command) => (
