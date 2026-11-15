@@ -611,6 +611,7 @@ function renderSVGContent(
 // ─────────────────────────────────────────────
 async function exportPDF(config: Config): Promise<void> {
   const pdfDoc = await PDFDocument.create();
+  const font = await pdfDoc.embedFont("Helvetica");
   const { widthMm, heightMm } = getPageDimensions(config);
   const wPt = widthMm * MM_TO_PT;
   const hPt = heightMm * MM_TO_PT;
@@ -726,9 +727,9 @@ async function exportPDF(config: Config): Promise<void> {
         break;
       }
       case "cornell": {
-        const cueWPt = Math.min(50, (rPt - lPt) * 0.32) * MM_TO_PT;
+        const cueWPt = Math.min(50 * MM_TO_PT, (rPt - lPt) * 0.32);
         const cueXPt = lPt + cueWPt;
-        const summaryHPt = Math.min(50, (topPt - botPt) * 0.18) * MM_TO_PT;
+        const summaryHPt = Math.min(50 * MM_TO_PT, (topPt - botPt) * 0.18);
         const summaryYPt = botPt + summaryHPt;
 
         for (let y = topPt - sPt; y >= botPt - 0.01; y -= sPt) {
@@ -770,7 +771,6 @@ async function exportPDF(config: Config): Promise<void> {
     }
 
     // Header / footer text (using built-in Helvetica)
-    const font = await pdfDoc.embedFont("Helvetica");
     const textColor = rgb(r * 0.6, g * 0.6, b * 0.6);
     const textSize = 9;
     const textOp = opacity * 0.6;
@@ -832,8 +832,10 @@ async function exportPDF(config: Config): Promise<void> {
   const a = document.createElement("a");
   a.href = url;
   a.download = "folha-pautada.pdf";
+  document.body.appendChild(a);
   a.click();
-  URL.revokeObjectURL(url);
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 
 // ─────────────────────────────────────────────
@@ -841,25 +843,14 @@ async function exportPDF(config: Config): Promise<void> {
 // ─────────────────────────────────────────────
 function buildPrintCSS(config: Config): string {
   const { widthMm, heightMm } = getPageDimensions(config);
-  const orientation =
-    config.orientation === "landscape" ? "landscape" : "portrait";
-
-  let doubleSidedCSS = "";
-  if (config.doubleSided) {
-    doubleSidedCSS = `
-      @page :left {
-        margin-left: ${config.marginRightMm}mm;
-        margin-right: ${config.marginRightMm + config.bindingMarginMm}mm;
-      }
-      @page :right {
-        margin-left: ${config.marginLeftMm + config.bindingMarginMm}mm;
-        margin-right: ${config.marginRightMm}mm;
-      }
-    `;
-  }
 
   return `
     @media print {
+      html, body {
+        margin: 0 !important;
+        padding: 0 !important;
+        background: white !important;
+      }
       body * { visibility: hidden; }
       #print-area, #print-area * { visibility: visible; }
       #print-area {
@@ -869,10 +860,13 @@ function buildPrintCSS(config: Config): string {
         margin: 0;
         padding: 0;
       }
+      .print-page-wrapper:not(:last-child) {
+        page-break-after: always;
+        break-after: page;
+      }
       .print-page {
         width: ${widthMm}mm;
         height: ${heightMm}mm;
-        page-break-after: always;
         position: relative;
         overflow: hidden;
         background: white;
@@ -887,10 +881,9 @@ function buildPrintCSS(config: Config): string {
         height: 100%;
       }
       @page {
-        size: ${widthMm}mm ${heightMm}mm ${orientation};
+        size: ${widthMm}mm ${heightMm}mm;
         margin: 0;
       }
-      ${doubleSidedCSS}
     }
   `;
 }
@@ -1364,9 +1357,9 @@ export default function LineSheetGenerator() {
     <TooltipProvider>
       <style dangerouslySetInnerHTML={{ __html: buildPrintCSS(config) }} />
 
-      <div className="min-h-screen p-4 bg-white dark:bg-black">
-        <div className="max-w-7xl mx-auto py-8 space-y-6">
-          <div className="grid lg:grid-cols-12 gap-6">
+      <div className="min-h-screen p-4 bg-white dark:bg-black print:min-h-0 print:p-0 print:bg-white">
+        <div className="max-w-7xl mx-auto py-8 space-y-6 print:max-w-none print:py-0 print:space-y-0">
+          <div className="grid lg:grid-cols-12 gap-6 print:block">
             {/* SETTINGS PANEL */}
 
             <div className="lg:col-span-4 space-y-4 print:hidden">
@@ -1424,7 +1417,7 @@ export default function LineSheetGenerator() {
                   const pageNum = i + 1;
                   const isOdd = pageNum % 2 === 1;
                   return (
-                    <div key={pageNum}>
+                    <div key={pageNum} className="print-page-wrapper">
                       {config.doubleSided && (
                         <div className="text-xs text-muted-foreground mb-1 print:hidden">
                           Página {pageNum} —{" "}
@@ -1437,7 +1430,7 @@ export default function LineSheetGenerator() {
                           )}
                         </div>
                       )}
-                      <div className="shadow-lg rounded-sm overflow-hidden border border-slate-200 dark:border-slate-700">
+                      <div className="shadow-lg rounded-sm overflow-hidden border border-slate-200 dark:border-slate-700 print:shadow-none print:rounded-none print:border-0">
                         <SheetPage
                           config={config}
                           pageNum={pageNum}
