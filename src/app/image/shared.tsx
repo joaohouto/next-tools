@@ -75,7 +75,7 @@ export function ImageDropZone({
       </div>
       <div className="text-center">
         <p className="text-sm font-medium">Arraste, clique ou cole uma imagem</p>
-        <p className="text-xs text-muted-foreground mt-0.5 text-balance text-center">Comprimir · Redimensionar · Remover fundo · e mais</p>
+        <p className="text-xs text-muted-foreground mt-0.5 text-balance text-center">Edição rápida · Comprimir · Remover fundo · e mais</p>
       </div>
       <input ref={ref} type="file" accept="image/*" multiple={multiple} className="hidden"
         onChange={(e) => handle(e.target.files)} />

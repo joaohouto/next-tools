@@ -2,20 +2,28 @@
 
 import { useState, useEffect } from "react";
 import {
-  FileArrowDown as ImageDown, ArrowsOut as Scaling, ArrowsClockwise as Repeat2, BookOpen as BookImage, Eraser, PenNib as PenTool, Palette as PaletteIcon,
+  FileArrowDown as ImageDown,
+  ArrowsOut as Scaling,
+  ArrowsClockwise as Repeat2,
+  SelectionBackground,
+  Eraser,
+  PenNib as PenTool,
+  Palette as PaletteIcon,
+  PencilSimpleLine,
 } from "@phosphor-icons/react";
 import { type ImageMode } from "../types";
 import { fmt } from "../helpers";
 import { ActionCard, BackBtn } from "../shared";
 
 const ACTIONS = [
-  { mode: "compress"     as ImageMode, icon: <ImageDown size={20} />, title: "Comprimir",     desc: "Reduza o tamanho dos arquivos" },
-  { mode: "resize"       as ImageMode, icon: <Scaling size={20} />,   title: "Redimensionar", desc: "Altere largura e altura" },
-  { mode: "convert"      as ImageMode, icon: <Repeat2 size={20} />,   title: "Converter",     desc: "Mude o formato do arquivo" },
-  { mode: "remove-bg"    as ImageMode, icon: <BookImage size={20} />, title: "Remover Fundo", desc: "IA — processado no dispositivo" },
-  { mode: "remove-color" as ImageMode, icon: <Eraser size={20} />,    title: "Remover Cor",   desc: "Remove uma cor específica" },
-  { mode: "vectorize"    as ImageMode, icon: <PenTool size={20} />,   title: "Vetorizar",     desc: "Converta para SVG monocromático" },
-  { mode: "palette"      as ImageMode, icon: <PaletteIcon size={20} />, title: "Paleta",      desc: "Extraia as cores dominantes" },
+  { mode: "edit"         as ImageMode, icon: <PencilSimpleLine size={20} />,    title: "Edição Rápida", desc: "Recorte, marca-texto, caixas e setas" },
+  { mode: "compress"     as ImageMode, icon: <ImageDown size={20} />,           title: "Comprimir",     desc: "Reduza o tamanho dos arquivos" },
+  { mode: "resize"       as ImageMode, icon: <Scaling size={20} />,             title: "Redimensionar", desc: "Altere largura e altura" },
+  { mode: "convert"      as ImageMode, icon: <Repeat2 size={20} />,             title: "Converter",     desc: "Mude o formato do arquivo" },
+  { mode: "remove-bg"    as ImageMode, icon: <SelectionBackground size={20} />, title: "Remover Fundo", desc: "IA — processado no dispositivo" },
+  { mode: "remove-color" as ImageMode, icon: <Eraser size={20} />,              title: "Remover Cor",   desc: "Remove uma cor específica" },
+  { mode: "vectorize"    as ImageMode, icon: <PenTool size={20} />,             title: "Vetorizar",     desc: "Converta para SVG monocromático" },
+  { mode: "palette"      as ImageMode, icon: <PaletteIcon size={20} />,         title: "Paleta",        desc: "Extraia as cores dominantes" },
 ];
 
 export function ChoosingView({ file, onSelect, onBack }: {

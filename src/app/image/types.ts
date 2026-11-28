@@ -1,6 +1,6 @@
 export type ImageMode =
   | "idle" | "choosing"
-  | "compress" | "resize" | "convert"
+  | "edit" | "compress" | "resize" | "convert"
   | "remove-bg" | "remove-color" | "vectorize" | "palette";
 
 export type ItemStatus = "idle" | "processing" | "done" | "error";

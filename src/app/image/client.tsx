@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils";
 import { type ImageMode } from "./types";
 import { ImageDropZone } from "./shared";
 import { ChoosingView } from "./views/choosing";
+import { EditView } from "./views/edit";
 import { CompressView } from "./views/compress";
 import { ResizeView } from "./views/resize";
 import { ConvertView } from "./views/convert";
@@ -33,9 +34,19 @@ export default function ImageTool() {
 
   return (
     <div className={cn("p-8 w-full min-h-screen", mode === "idle" && "flex items-center justify-center")}>
-      <div className={cn("w-full mx-auto", mode === "idle" ? "max-w-md" : "md:max-w-[680px]")}>
+      <div
+        className={cn(
+          "w-full mx-auto",
+          mode === "idle"
+            ? "max-w-md"
+            : mode === "edit"
+              ? "md:max-w-5xl"
+              : "md:max-w-[680px]",
+        )}
+      >
         {mode === "idle"         && <ImageDropZone onFiles={handleDrop} />}
         {mode === "choosing"     && <ChoosingView file={files[0]} onSelect={goMode} onBack={reset} />}
+        {mode === "edit"         && <EditView file={files[0]} onBack={goBack} />}
         {mode === "compress"     && <CompressView initialFiles={files} onBack={goBack} />}
         {mode === "resize"       && <ResizeView file={files[0]} onBack={goBack} />}
         {mode === "convert"      && <ConvertView initialFiles={files} onBack={goBack} />}
