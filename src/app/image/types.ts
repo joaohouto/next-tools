@@ -1,7 +1,7 @@
 export type ImageMode =
   | "idle" | "choosing"
   | "edit" | "compress" | "resize" | "convert"
-  | "remove-bg" | "remove-color" | "vectorize" | "palette";
+  | "remove-bg" | "remove-color" | "vectorize" | "palette" | "mosaic";
 
 export type ItemStatus = "idle" | "processing" | "done" | "error";
 

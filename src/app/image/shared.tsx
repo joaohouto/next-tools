@@ -74,8 +74,12 @@ export function ImageDropZone({
         <Images size={22} className={cn("text-muted-foreground", over && "text-primary")} />
       </div>
       <div className="text-center">
-        <p className="text-sm font-medium">Arraste, clique ou cole uma imagem</p>
-        <p className="text-xs text-muted-foreground mt-0.5 text-balance text-center">Edição rápida · Comprimir · Remover fundo · e mais</p>
+        <p className="text-sm font-medium">
+          {multiple ? "Arraste, clique ou cole uma ou mais imagens" : "Arraste, clique ou cole uma imagem"}
+        </p>
+        <p className="text-xs text-muted-foreground mt-0.5 text-balance text-center">
+          Edição rápida · Comprimir · Converter · Mosaico · Remover fundo · Vetorizar
+        </p>
       </div>
       <input ref={ref} type="file" accept="image/*" multiple={multiple} className="hidden"
         onChange={(e) => handle(e.target.files)} />
@@ -83,13 +87,41 @@ export function ImageDropZone({
   );
 }
 
-export function ActionCard({ icon, title, desc, onClick }: {
-  icon: React.ReactNode; title: string; desc: string; onClick: () => void;
+export function ActionCard({
+  icon,
+  title,
+  desc,
+  onClick,
+  disabled = false,
+  requirement,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  desc: string;
+  onClick: () => void;
+  disabled?: boolean;
+  requirement?: string;
 }) {
   return (
-    <button onClick={onClick}
-      className="flex flex-col items-start gap-2 p-3 border rounded-xl hover:border-primary hover:bg-primary/5 transition-all text-left w-full">
-      <div className="text-primary">{icon}</div>
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        "flex flex-col items-start gap-2 p-3 border rounded-xl transition-all text-left w-full relative",
+        disabled
+          ? "opacity-40 cursor-not-allowed bg-muted/10"
+          : "hover:border-primary hover:bg-primary/5 cursor-pointer",
+      )}
+    >
+      <div className="flex items-center justify-between w-full gap-2">
+        <div className={cn(disabled ? "text-muted-foreground" : "text-primary")}>{icon}</div>
+        {disabled && requirement && (
+          <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-muted text-muted-foreground">
+            {requirement}
+          </span>
+        )}
+      </div>
       <div>
         <p className="text-sm font-medium leading-tight">{title}</p>
         <p className="text-xs text-muted-foreground mt-0.5 leading-tight">{desc}</p>

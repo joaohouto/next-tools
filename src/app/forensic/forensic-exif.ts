@@ -38,7 +38,7 @@ export async function extractExif(file: File): Promise<ExifData> {
     tiff: true,
     xmp: true,
     iptc: true,
-    icc: false,
+    icc: true,
     jfif: false,
     ihdr: true,
     gps: true,
@@ -52,6 +52,7 @@ export async function extractExif(file: File): Promise<ExifData> {
   const xmpBlock = raw.xmp;
   const iptcBlock = raw.iptc;
   const gpsBlock = raw.gps;
+  const iccBlock = raw.icc;
   const ifdBlock = raw.ifd0 ?? raw.tiff ?? {};
 
   let thumbnail: string | undefined;
@@ -78,9 +79,17 @@ export async function extractExif(file: File): Promise<ExifData> {
         }
       : undefined;
 
+  const iccProfile =
+    typeof iccBlock?.ProfileDescription === "string"
+      ? iccBlock.ProfileDescription
+      : typeof iccBlock?.ColorSpaceData === "string"
+        ? iccBlock.ColorSpaceData
+        : undefined;
+
   return {
     make: ifdBlock.Make ?? exif?.Make,
     model: ifdBlock.Model ?? exif?.Model,
+    lensModel: exif?.LensModel ?? exif?.LensMake,
     serialNumber: exif?.BodySerialNumber ?? exif?.CameraSerialNumber ?? ifdBlock.SerialNumber,
     iso: exif?.ISO,
     aperture: fmtAperture(exif?.FNumber),
@@ -90,12 +99,14 @@ export async function extractExif(file: File): Promise<ExifData> {
     dateTimeOriginal: toDateStr(exif?.DateTimeOriginal),
     dateTimeDigitized: toDateStr(exif?.DateTimeDigitized),
     dateTime: toDateStr(ifdBlock.DateTime),
+    offsetTimeOriginal: typeof exif?.OffsetTimeOriginal === "string" ? exif.OffsetTimeOriginal : undefined,
     width: exif?.ExifImageWidth ?? ifdBlock.ImageWidth,
     height: exif?.ExifImageHeight ?? ifdBlock.ImageLength,
     orientation: ifdBlock.Orientation ?? exif?.Orientation,
     xResolution: ifdBlock.XResolution,
     yResolution: ifdBlock.YResolution,
     colorSpace: exif?.ColorSpace === 1 ? "sRGB" : exif?.ColorSpace === 65535 ? "Uncalibrated" : undefined,
+    iccProfile,
     software: ifdBlock.Software ?? exif?.Software,
     thumbnail,
     gps,
@@ -108,6 +119,26 @@ export async function extractExif(file: File): Promise<ExifData> {
 
 function toHex(r: number, g: number, b: number): string {
   return "#" + [r, g, b].map(v => v.toString(16).padStart(2, "0")).join("");
+}
+
+// Compute chi-squared LSB statistic on a single channel's 256-bin histogram
+// from unscaled (1:1) native pixels. Under uniform LSB replacement, pairs
+// (2k, 2k+1) equalize, driving chi2 abnormally LOW (close to 0), whereas
+// natural images have unequal pairs (higher chi2). We compute the normalized
+// p-like score: very low chi2 per active pair indicates LSB equalization.
+function channelLsbChi2(hist: Uint32Array): { chi2: number; activePairs: number } {
+  let chi2 = 0;
+  let activePairs = 0;
+  for (let k = 0; k < 128; k++) {
+    const even = hist[k << 1];
+    const odd = hist[(k << 1) + 1];
+    const expected = (even + odd) / 2;
+    if (expected >= 5) {
+      activePairs++;
+      chi2 += ((even - expected) ** 2 + (odd - expected) ** 2) / expected;
+    }
+  }
+  return { chi2, activePairs };
 }
 
 export async function analyzeImage(file: File): Promise<ImageAnalysis> {
@@ -143,7 +174,6 @@ export async function analyzeImage(file: File): Promise<ImageAnalysis> {
         for (let i = 0; i < data.length; i += 4) {
           sumR += data[i]; sumG += data[i + 1]; sumB += data[i + 2];
         }
-        const avg = (sumR + sumG + sumB) / 3 || 1;
         const rgbDistribution = {
           r: Math.round((sumR / (total * 255)) * 100),
           g: Math.round((sumG / (total * 255)) * 100),
@@ -158,7 +188,6 @@ export async function analyzeImage(file: File): Promise<ImageAnalysis> {
         const sData = sCtx.getImageData(0, 0, 32, 32).data;
         const colorMap = new Map<string, number>();
         for (let i = 0; i < sData.length; i += 4) {
-          // Quantize to 5 bits per channel
           const r = sData[i] & 0xf8;
           const g = sData[i + 1] & 0xf8;
           const b = sData[i + 2] & 0xf8;
@@ -170,28 +199,45 @@ export async function analyzeImage(file: File): Promise<ImageAnalysis> {
           .slice(0, 5)
           .map(([color]) => color);
 
-        // LSB steganography detection (blue channel chi-squared)
-        const pairs = new Array<number>(128).fill(0); // pair[k] = count of pixels where blue & 0xfe == 2k
-        for (let i = 2; i < data.length; i += 4) {
-          pairs[data[i] >> 1]++;
+        // Native 1:1 crop (up to 512x512) for accurate LSB steganography analysis
+        // without bilinear resampling destroying real LSBs.
+        const sampleW = Math.min(W, 512);
+        const sampleH = Math.min(H, 512);
+        const sx = Math.floor((W - sampleW) / 2);
+        const sy = Math.floor((H - sampleH) / 2);
+        const lsbCanvas = document.createElement("canvas");
+        lsbCanvas.width = sampleW;
+        lsbCanvas.height = sampleH;
+        const lsbCtx = lsbCanvas.getContext("2d")!;
+        lsbCtx.imageSmoothingEnabled = false;
+        lsbCtx.drawImage(img, sx, sy, sampleW, sampleH, 0, 0, sampleW, sampleH);
+        const lsbData = lsbCtx.getImageData(0, 0, sampleW, sampleH).data;
+
+        const natR = new Uint32Array(256);
+        const natG = new Uint32Array(256);
+        const natB = new Uint32Array(256);
+        for (let i = 0; i < lsbData.length; i += 4) {
+          natR[lsbData[i]]++;
+          natG[lsbData[i + 1]]++;
+          natB[lsbData[i + 2]]++;
         }
-        const n = cw * ch;
-        let chi2 = 0;
-        for (let k = 0; k < 128; k++) {
-          const obs0 = pairs[k]; // even
-          // For natural images, pairs of adjacent values should be approximately equal
-          // We need both odd and even counts — rebuild from histogram
-          const obs1 = histB[(k << 1) + 1]; // odd pixel counts
-          const obs0actual = histB[k << 1];
-          const expected = (obs0actual + obs1) / 2;
-          if (expected > 0) {
-            chi2 += (obs0actual - expected) ** 2 / expected;
-            chi2 += (obs1 - expected) ** 2 / expected;
-          }
+
+        const cR = channelLsbChi2(natR);
+        const cG = channelLsbChi2(natG);
+        const cB = channelLsbChi2(natB);
+        const totalPairs = cR.activePairs + cG.activePairs + cB.activePairs;
+
+        // Chi2 / df (reduced chi-squared):
+        // Random LSB embedding equalizes adjacent pairs => reduced chi2 near ~1.0 or lower,
+        // whereas natural unembedded images typically have reduced chi2 > 2.5 due to smooth gradients.
+        // For lossy JPEG, DCT quantization also creates non-uniform pairs, so very low reduced chi2
+        // across a rich palette (totalPairs >= 60) is the classic LSB replacement signature.
+        let steganography: ImageAnalysis["steganography"] = "unlikely";
+        if (totalPairs >= 60) {
+          const reducedChi2 = (cR.chi2 + cG.chi2 + cB.chi2) / totalPairs;
+          if (reducedChi2 < 1.15) steganography = "suspicious";
+          else if (reducedChi2 < 1.65) steganography = "inconclusive";
         }
-        // With 127 degrees of freedom, critical value ~150 for p=0.05
-        let steganography: ImageAnalysis["steganography"] =
-          chi2 < 100 ? "unlikely" : chi2 < 200 ? "inconclusive" : "suspicious";
 
         URL.revokeObjectURL(url);
         resolve({

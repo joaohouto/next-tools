@@ -1,6 +1,6 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  serverExternalPackages: ["tesseract.js", "pdfjs-dist"],
+  serverExternalPackages: ["tesseract.js", "pdfjs-dist", "@neplex/vectorizer"],
   experimental: {
     optimizePackageImports: ["@phosphor-icons/react"],
   },

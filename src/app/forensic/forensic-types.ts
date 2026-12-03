@@ -30,6 +30,7 @@ export interface GpsData {
 export interface ExifData {
   make?: string;
   model?: string;
+  lensModel?: string;
   serialNumber?: string;
   iso?: number;
   aperture?: number;
@@ -39,17 +40,29 @@ export interface ExifData {
   dateTimeOriginal?: string;
   dateTimeDigitized?: string;
   dateTime?: string;
+  offsetTimeOriginal?: string;
   width?: number;
   height?: number;
   orientation?: number;
   xResolution?: number;
   yResolution?: number;
   colorSpace?: string;
+  iccProfile?: string;
   software?: string;
   thumbnail?: string;
   gps?: GpsData;
   xmp?: Record<string, unknown>;
   iptc?: Record<string, unknown>;
+}
+
+export interface PdfThreatSummary {
+  javascript: boolean;
+  openAction: boolean;
+  launch: boolean;
+  embeddedFiles: number;
+  uris: string[];
+  hasSignature: boolean;
+  incrementalUpdates: number;
 }
 
 export interface PdfMeta {
@@ -64,6 +77,7 @@ export interface PdfMeta {
   pageCount?: number;
   version?: string;
   encrypted?: boolean;
+  threats?: PdfThreatSummary;
 }
 
 export interface OfficeMeta {
@@ -75,6 +89,14 @@ export interface OfficeMeta {
   modified?: string;
   description?: string;
   keywords?: string;
+  // From docProps/app.xml or ODF meta.xml
+  application?: string;
+  appVersion?: string;
+  company?: string;
+  totalTimeMinutes?: number;
+  pages?: number;
+  words?: number;
+  template?: string;
 }
 
 export interface Id3Tags {
@@ -86,11 +108,16 @@ export interface Id3Tags {
 }
 
 export interface MediaMeta {
+  container?: string;
   duration?: number;
   width?: number;
   height?: number;
+  creationDate?: string;
+  encoder?: string;
+  gps?: GpsData;
   id3?: Id3Tags;
   vorbis?: Record<string, string>;
+  tags?: Record<string, string>;
 }
 
 export interface ZipEntry {
@@ -143,11 +170,31 @@ export interface OfficeMacroCheck {
   source: string;
 }
 
+export interface EntropyProfilePoint {
+  offset: number;
+  entropy: number;
+}
+
 export interface EntropyRegionResult {
   windowSize: number;
   maxWindowEntropy: number;
   highEntropyRegions: { offsetStart: number; offsetEnd: number; entropy: number }[];
+  profile: EntropyProfilePoint[];
   suspicious: boolean;
+}
+
+export interface IocResult {
+  urls: string[];
+  emails: string[];
+  ips: string[];
+  paths: string[];
+  domains: string[];
+}
+
+export interface StringsData {
+  ascii: string[];
+  utf16: string[];
+  iocs: IocResult;
 }
 
 export interface RgbHistogram {
@@ -177,13 +224,13 @@ export type CorruptionStatus = "ok" | "corrupted" | "warning" | "unknown";
 
 export interface CorruptionCheck {
   status: CorruptionStatus;
-  // Each entry is a human-readable detail: errors, warnings, or confirmation messages
   details: string[];
 }
 
 export interface ForensicResult {
   status: ProcessingStatus;
   file?: File;
+  rawBytes?: Uint8Array;
   basic?: BasicInfo;
   exif?: ExifData;
   pdfMeta?: PdfMeta;
@@ -191,6 +238,7 @@ export interface ForensicResult {
   mediaMeta?: MediaMeta;
   zipEntries?: ZipEntry[];
   strings?: string[];
+  stringsData?: StringsData;
   imageAnalysis?: ImageAnalysis;
   ela?: import("./forensic-ela").ElaResult;
   corruption?: CorruptionCheck;

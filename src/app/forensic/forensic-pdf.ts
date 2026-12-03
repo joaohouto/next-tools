@@ -1,4 +1,4 @@
-import type { PdfMeta } from "./forensic-types";
+import type { PdfMeta, PdfThreatSummary } from "./forensic-types";
 
 async function getPdfjs() {
   const pdfjs = await import("pdfjs-dist");
@@ -20,6 +20,38 @@ function toDateStr(val: unknown): string | undefined {
   return String(val);
 }
 
+function scanPdfThreats(text: string): PdfThreatSummary {
+  const javascript = /\/JavaScript\b|\/JS\b/.test(text);
+  const openAction = /\/OpenAction\b|\/AA\b/.test(text);
+  const launch = /\/Launch\b/.test(text);
+
+  const embeddedMatches = text.match(/\/EmbeddedFile\b/g);
+  const embeddedFiles = embeddedMatches ? embeddedMatches.length : 0;
+
+  const hasSignature = /\/ByteRange\b/.test(text) && /\/Sig\b/.test(text);
+
+  const eofMatches = text.match(/%%EOF/g);
+  const incrementalUpdates = eofMatches ? eofMatches.length : 0;
+
+  const uriSet = new Set<string>();
+  const uriRe = /\/URI\s*\(([^)]{4,300})\)/g;
+  for (const m of text.matchAll(uriRe)) {
+    const cleaned = m[1].replace(/\\([()\\])/g, "$1").trim();
+    if (cleaned) uriSet.add(cleaned);
+    if (uriSet.size >= 50) break;
+  }
+
+  return {
+    javascript,
+    openAction,
+    launch,
+    embeddedFiles,
+    uris: [...uriSet],
+    hasSignature,
+    incrementalUpdates,
+  };
+}
+
 export async function extractPdfMeta(file: File): Promise<PdfMeta> {
   const pdfjs = await getPdfjs();
   const bytes = await file.arrayBuffer();
@@ -29,13 +61,14 @@ export async function extractPdfMeta(file: File): Promise<PdfMeta> {
   let encrypted = false;
 
   // Detect version from header
-  const header = new TextDecoder().decode(new Uint8Array(bytes, 0, 10));
+  const header = new TextDecoder().decode(new Uint8Array(bytes, 0, Math.min(10, bytes.byteLength)));
   const versionMatch = header.match(/%PDF-(\d+\.\d+)/);
   const version = versionMatch ? versionMatch[1] : undefined;
 
-  // Detect encryption keyword in raw bytes
+  // Inspect raw PDF structure for encryption & active content/threats
   const text = new TextDecoder("latin1").decode(new Uint8Array(bytes));
   encrypted = text.includes("/Encrypt");
+  const threats = scanPdfThreats(text);
 
   try {
     const docTask = pdfjs.getDocument({ data: new Uint8Array(bytes) });
@@ -43,14 +76,14 @@ export async function extractPdfMeta(file: File): Promise<PdfMeta> {
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (msg.toLowerCase().includes("password")) {
-      return { encrypted: true, version };
+      return { encrypted: true, version, threats };
     }
     throw err;
   }
 
   const pageCount = doc.numPages;
   const info = await doc.getMetadata().catch(() => null);
-  const meta = info?.info as Record<string, unknown> ?? {};
+  const meta = (info?.info as Record<string, unknown>) ?? {};
 
   return {
     title: meta.Title as string | undefined,
@@ -64,5 +97,6 @@ export async function extractPdfMeta(file: File): Promise<PdfMeta> {
     pageCount,
     version,
     encrypted,
+    threats,
   };
 }

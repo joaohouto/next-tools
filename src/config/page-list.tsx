@@ -11,18 +11,15 @@ import {
   Smiley,
   Camera,
   AppWindow,
-  Signature,
   Notebook,
   GitDiff,
   FilePdf,
   Images,
   MapPin,
-  BracketsCurly,
   Lightning,
   Planet,
   BookBookmark,
   FilmStrip,
-  SquaresFour,
 } from "@phosphor-icons/react/dist/ssr";
 
 import type { ToolUsageRecord } from "@/hooks/use-tool-usage";
@@ -69,14 +66,6 @@ export const UNORDERED_LIST = [
     category: "Documentos & PDF" as PageCategory,
   },
   {
-    title: "Caligrafia",
-    description:
-      "Crie folhas de exercício de caligrafia com pauta guia para impressão.",
-    path: "/calligraphy",
-    icon: <Signature />,
-    category: "Documentos & PDF" as PageCategory,
-  },
-  {
     title: "Pautas",
     description:
       "Gere folhas pautadas personalizadas com espaçamento e margens configuráveis.",
@@ -89,17 +78,9 @@ export const UNORDERED_LIST = [
   {
     title: "Imagens",
     description:
-      "Comprima, converta, redimensione e edite imagens direto no navegador.",
+      "Comprima, converta, redimensione, vetorize, monte mosaicos e edite imagens direto no navegador.",
     path: "/image",
     icon: <Images />,
-    category: "Imagem & Design" as PageCategory,
-  },
-  {
-    title: "Mosaico",
-    description:
-      "Monte mosaicos e colagens com suas fotos, escolha o layout e a proporção, e baixe em alta resolução.",
-    path: "/mosaic",
-    icon: <SquaresFour />,
     category: "Imagem & Design" as PageCategory,
   },
   {
@@ -156,14 +137,6 @@ export const UNORDERED_LIST = [
     description: "Compare dois textos e visualize as diferenças linha a linha.",
     path: "/diff",
     icon: <GitDiff />,
-    category: "Texto, Código & Segurança" as PageCategory,
-  },
-  {
-    title: "Regex",
-    description:
-      "Teste e construa expressões regulares com destaque de correspondências em tempo real.",
-    path: "/regex",
-    icon: <BracketsCurly />,
     category: "Texto, Código & Segurança" as PageCategory,
   },
   {

@@ -1,15 +1,22 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { DownloadSimple as Download, Copy, ArrowsClockwise as RefreshCw, Sparkle as Sparkles, SpinnerGap as Loader2 } from "@phosphor-icons/react";
+import {
+  DownloadSimple as Download,
+  Copy,
+  ArrowsClockwise as RefreshCw,
+  Sparkle as Sparkles,
+  SpinnerGap as Loader2,
+  SelectionBackground,
+} from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { useLocalStorage } from "@/hooks/use-local-storage";
-import { CHECKERBOARD } from "../types";
 import { BackBtn, ControlsBar } from "../shared";
+import { ZoomCompare } from "../loupe";
 
 type BgModel = "isnet_quint8" | "isnet_fp16" | "isnet";
 type BgPhase = "idle" | "starting" | "downloading" | "inferring";
@@ -20,24 +27,9 @@ const BG_MODELS: {
   size: string;
   hint: string;
 }[] = [
-  {
-    value: "isnet_quint8",
-    label: "Rápido",
-    size: "~9 MB",
-    hint: "Boa qualidade",
-  },
-  {
-    value: "isnet_fp16",
-    label: "Balanceado",
-    size: "~18 MB",
-    hint: "Qualidade superior",
-  },
-  {
-    value: "isnet",
-    label: "Preciso",
-    size: "~36 MB",
-    hint: "Máxima qualidade",
-  },
+  { value: "isnet_quint8", label: "Rápido",     size: "~9 MB",  hint: "Boa qualidade" },
+  { value: "isnet_fp16",   label: "Balanceado", size: "~18 MB", hint: "Qualidade superior" },
+  { value: "isnet",        label: "Preciso",    size: "~36 MB", hint: "Máxima qualidade" },
 ];
 
 export function RemoveBgView({
@@ -51,20 +43,15 @@ export function RemoveBgView({
   const [result, setResult] = useState<string | null>(null);
   const [phase, setPhase] = useState<BgPhase>("idle");
   const [progress, setProgress] = useState(0);
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [zoom, setZoom] = useState({ x: 0, y: 0, show: false });
   const resultUrlRef = useRef<string | null>(null);
   const runRef = useRef(0);
-  const [model, setModel] = useLocalStorage<BgModel>(
-    "remove-bg-model",
-    "isnet_quint8",
-  );
+  const [model, setModel] = useLocalStorage<BgModel>("remove-bg-model", "isnet_quint8");
 
   useEffect(() => {
     const url = URL.createObjectURL(file);
     setPreviewUrl(url);
     return () => URL.revokeObjectURL(url);
-  }, [file]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [file]);
 
   useEffect(() => {
     return () => {
@@ -84,12 +71,8 @@ export function RemoveBgView({
         progress: (key, current, total) => {
           if (runRef.current !== id) return;
           seen.set(key, [current, total]);
-          let c = 0,
-            t = 0;
-          for (const [cur, tot] of seen.values()) {
-            c += cur;
-            t += tot;
-          }
+          let c = 0, t = 0;
+          for (const [cur, tot] of seen.values()) { c += cur; t += tot; }
           if (t > 0) {
             const pct = Math.round((c / t) * 100);
             setProgress(pct);
@@ -122,9 +105,7 @@ export function RemoveBgView({
     if (!result) return;
     try {
       const blob = await fetch(result).then((r) => r.blob());
-      await navigator.clipboard.write([
-        new ClipboardItem({ [blob.type]: blob }),
-      ]);
+      await navigator.clipboard.write([new ClipboardItem({ [blob.type]: blob })]);
       toast.success("Copiado!");
     } catch {
       toast.error("Erro ao copiar.");
@@ -132,6 +113,7 @@ export function RemoveBgView({
   };
 
   const processing = phase !== "idle";
+  const activeModel = BG_MODELS.find((m) => m.value === model);
 
   const phaseLabel: Record<BgPhase, string> = {
     idle: "",
@@ -144,180 +126,105 @@ export function RemoveBgView({
     <div className="flex flex-col gap-6">
       <BackBtn onClick={onBack} />
       <ControlsBar>
-        <div className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
+        <div className="flex flex-col gap-2">
+          <div className="flex items-center justify-between">
             <Label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
               Modelo de IA
             </Label>
-            <div className="flex gap-2">
-              {BG_MODELS.map((m) => (
-                <button
-                  key={m.value}
-                  onClick={() => !processing && setModel(m.value)}
-                  disabled={processing}
-                  className={cn(
-                    "flex-1 flex flex-col items-center gap-0.5 py-2 px-1 rounded-lg border text-center transition-all",
-                    model === m.value
-                      ? "bg-primary text-primary-foreground border-primary"
-                      : "hover:border-foreground/40 text-muted-foreground",
-                    processing && "opacity-60 cursor-not-allowed",
-                  )}
-                >
-                  <span className="text-xs font-medium leading-tight">
-                    {m.label}
-                  </span>
-                  <span
-                    className={cn(
-                      "text-[10px] leading-tight",
-                      model === m.value
-                        ? "text-primary-foreground/70"
-                        : "text-muted-foreground/60",
-                    )}
-                  >
-                    {m.size}
-                  </span>
-                </button>
-              ))}
-            </div>
-            <p className="text-[11px] text-muted-foreground/60">
-              {BG_MODELS.find((m) => m.value === model)?.hint}
-            </p>
+            {activeModel && (
+              <span className="text-xs text-muted-foreground">
+                {activeModel.hint} · {activeModel.size}
+              </span>
+            )}
           </div>
-
-          {processing ? (
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="flex items-center gap-2 text-muted-foreground">
-                  {phase === "starting" ? (
-                    <Loader2 size={15} className="animate-spin text-blue-500" />
-                  ) : (
-                    <Sparkles
-                      size={15}
-                      className="animate-pulse text-blue-500"
-                    />
-                  )}
-                  {phaseLabel[phase]}
-                </span>
-                {phase === "downloading" && (
-                  <span className="font-mono text-xs font-medium">
-                    {progress}%
-                  </span>
+          <div className="flex rounded-lg border overflow-hidden">
+            {BG_MODELS.map((m) => (
+              <button
+                key={m.value}
+                type="button"
+                onClick={() => !processing && setModel(m.value)}
+                disabled={processing}
+                className={cn(
+                  "flex-1 py-2 px-2 text-xs font-medium transition-colors border-r last:border-r-0",
+                  model === m.value
+                    ? "bg-primary text-primary-foreground"
+                    : "bg-background text-muted-foreground hover:text-foreground",
+                  processing && "opacity-60 cursor-not-allowed",
                 )}
-              </div>
-              {phase === "starting" && (
-                <div className="h-1.5 rounded-full bg-muted overflow-hidden">
-                  <div className="h-full bg-primary/40 animate-pulse rounded-full w-full" />
-                </div>
-              )}
+              >
+                {m.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {processing ? (
+          <div className="flex flex-col gap-2 pt-1">
+            <div className="flex items-center justify-between text-xs">
+              <span className="flex items-center gap-2 text-muted-foreground">
+                {phase === "starting" ? (
+                  <Loader2 size={14} className="animate-spin text-blue-500" />
+                ) : (
+                  <Sparkles size={14} className="animate-pulse text-blue-500" />
+                )}
+                {phaseLabel[phase]}
+              </span>
               {phase === "downloading" && (
-                <Progress value={progress} className="h-1.5" />
+                <span className="font-mono font-medium">{progress}%</span>
               )}
-              {phase === "inferring" && (
-                <Progress value={100} className="h-1.5" />
-              )}
+            </div>
+            {phase === "starting" ? (
+              <div className="h-1.5 rounded-full bg-muted overflow-hidden">
+                <div className="h-full bg-primary/40 animate-pulse rounded-full w-full" />
+              </div>
+            ) : (
+              <Progress value={phase === "inferring" ? 100 : progress} className="h-1.5" />
+            )}
+          </div>
+        ) : (
+          <div className="flex items-center gap-2 flex-wrap pt-1">
+            {result ? (
+              <Button variant="outline" size="sm" onClick={() => doRemoveBg(model)}>
+                <RefreshCw size={14} /> Refazer
+              </Button>
+            ) : (
+              <Button size="sm" onClick={() => doRemoveBg(model)}>
+                <Sparkles size={14} /> Remover Fundo
+              </Button>
+            )}
+            <div className="flex-1" />
+            <Button variant="outline" size="sm" onClick={copy} disabled={!result}>
+              <Copy size={14} /> Copiar
+            </Button>
+            <Button size="sm" onClick={download} disabled={!result}>
+              <Download size={14} /> Baixar
+            </Button>
+          </div>
+        )}
+      </ControlsBar>
+
+      <ZoomCompare
+        originalSrc={previewUrl || null}
+        resultSrc={result}
+        originalLabel="Original"
+        resultLabel="Sem fundo"
+        checkerboardOriginal={false}
+        checkerboardResult={!!result}
+        resultDimmed={processing}
+        resultPlaceholder={
+          processing ? (
+            <div className="flex flex-col items-center gap-2 text-muted-foreground p-6">
+              <Sparkles size={28} className="text-blue-500 animate-pulse" />
+              <span className="text-xs">{phaseLabel[phase]}</span>
             </div>
           ) : (
-            <div className="flex gap-2 flex-wrap">
-              {result ? (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => doRemoveBg(model)}
-                >
-                  <RefreshCw size={14} /> Refazer
-                </Button>
-              ) : (
-                <Button size="sm" onClick={() => doRemoveBg(model)}>
-                  <Sparkles size={14} /> Remover Fundo
-                </Button>
-              )}
-              <div className="flex-1" />
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={copy}
-                disabled={!result}
-              >
-                <Copy size={14} /> Copiar
-              </Button>
-              <Button size="sm" onClick={download} disabled={!result}>
-                <Download size={14} /> Baixar
-              </Button>
+            <div className="flex flex-col items-center gap-2 text-muted-foreground/60 p-6 text-center">
+              <SelectionBackground size={28} />
+              <span className="text-xs">Clique em &ldquo;Remover Fundo&rdquo; para processar</span>
             </div>
-          )}
-        </div>
-      </ControlsBar>
-      <div className="grid md:grid-cols-2 gap-4">
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Original
-          </span>
-          <div className="rounded-xl overflow-hidden border bg-muted/30">
-            {previewUrl && (
-              <img src={previewUrl} alt="" className="w-full h-auto" />
-            )}
-          </div>
-        </div>
-        <div className="flex flex-col gap-2">
-          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-            Sem fundo
-          </span>
-          <div
-            ref={containerRef}
-            onMouseMove={(e) => {
-              if (!containerRef.current) return;
-              const r = containerRef.current.getBoundingClientRect();
-              setZoom({
-                x: e.clientX - r.left,
-                y: e.clientY - r.top,
-                show: true,
-              });
-            }}
-            onMouseLeave={() => setZoom({ x: 0, y: 0, show: false })}
-            className="relative rounded-xl overflow-hidden border min-h-[200px] flex items-center justify-center cursor-none"
-            style={CHECKERBOARD}
-          >
-            {processing ? (
-              <Sparkles size={40} className="text-blue-500 animate-pulse" />
-            ) : result ? (
-              <img src={result} alt="" className="w-full h-auto" />
-            ) : null}
-            {zoom.show && result && containerRef.current && (
-              <>
-                <div
-                  className="absolute pointer-events-none rounded-full border-4 border-white shadow-2xl overflow-hidden"
-                  style={{
-                    width: 160,
-                    height: 160,
-                    left: zoom.x - 80,
-                    top: zoom.y - 80,
-                    zIndex: 10,
-                    ...CHECKERBOARD,
-                  }}
-                />
-                <div
-                  className="absolute pointer-events-none rounded-full border-4 border-white shadow-2xl overflow-hidden"
-                  style={{
-                    width: 160,
-                    height: 160,
-                    left: zoom.x - 80,
-                    top: zoom.y - 80,
-                    zIndex: 20,
-                    backgroundImage: `url(${result})`,
-                    backgroundSize: `${containerRef.current.offsetWidth * 3}px ${containerRef.current.offsetHeight * 3}px`,
-                    backgroundPosition: `-${zoom.x * 3 - 80}px -${zoom.y * 3 - 80}px`,
-                    backgroundRepeat: "no-repeat",
-                  }}
-                >
-                  <div className="absolute inset-0 rounded-full border-2 border-blue-500/60" />
-                  <div className="absolute top-1/2 left-0 right-0 h-px bg-blue-500/60" />
-                  <div className="absolute left-1/2 top-0 bottom-0 w-px bg-blue-500/60" />
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </div>
+          )
+        }
+      />
     </div>
   );
 }

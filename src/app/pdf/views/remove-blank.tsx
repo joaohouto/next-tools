@@ -16,7 +16,7 @@ const DETECT_SCALE = 1.0; // native 72dpi resolution — high enough to catch fa
 const THUMB_SCALE = 0.35;
 const DEFAULT_THRESHOLD_PCT = 0.5;
 const MIN_THRESHOLD_PCT = 0.1;
-const MAX_THRESHOLD_PCT = 3;
+const MAX_THRESHOLD_PCT = 5;
 
 type Tone = "analyzing" | "blank" | "faint" | "content";
 
@@ -61,37 +61,66 @@ export function RemoveBlankView({ file, pageCount, onBack, onUseResult }: ViewPr
       })),
     );
     (async () => {
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      let doc: any = null;
       try {
         setAnalyzing(true);
         setProgress(0);
         const bytes = await file.arrayBuffer();
         const pdfjs = await getPdfjs();
-        const doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
-        for (let n = 1; n <= pageCount; n++) {
+        doc = await pdfjs.getDocument({ data: new Uint8Array(bytes) }).promise;
+        const totalPages = doc.numPages || pageCount;
+        if (totalPages !== pageCount && !controller.signal.aborted) {
+          setPages(
+            Array.from({ length: totalPages }, (_, i) => ({
+              number: i + 1,
+              thumb: null,
+              inkRatio: null,
+              deleted: false,
+            })),
+          );
+        }
+        for (let n = 1; n <= totalPages; n++) {
           if (controller.signal.aborted) break;
           const page = await doc.getPage(n);
           const vp = page.getViewport({ scale: DETECT_SCALE });
           const canvas = document.createElement("canvas");
-          canvas.width = vp.width;
-          canvas.height = vp.height;
-          const ctx = canvas.getContext("2d")!;
+          canvas.width = Math.max(1, Math.floor(vp.width));
+          canvas.height = Math.max(1, Math.floor(vp.height));
+          const ctx = canvas.getContext("2d", { willReadFrequently: true })!;
+          // Pre-fill white so transparent PDF backgrounds don't read as black (0,0,0,0)
+          ctx.fillStyle = "#ffffff";
+          ctx.fillRect(0, 0, canvas.width, canvas.height);
           await page.render({ canvasContext: ctx, viewport: vp }).promise;
           const inkRatio = computeInkRatio(ctx, canvas.width, canvas.height);
 
           const thumbCanvas = document.createElement("canvas");
           thumbCanvas.width = Math.max(1, Math.round(canvas.width * THUMB_SCALE));
           thumbCanvas.height = Math.max(1, Math.round(canvas.height * THUMB_SCALE));
-          thumbCanvas.getContext("2d")!.drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
+          const thumbCtx = thumbCanvas.getContext("2d")!;
+          thumbCtx.fillStyle = "#ffffff";
+          thumbCtx.fillRect(0, 0, thumbCanvas.width, thumbCanvas.height);
+          thumbCtx.drawImage(canvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
           const thumb = thumbCanvas.toDataURL("image/jpeg", 0.75);
 
+          page.cleanup?.();
+          canvas.width = 0;
+          canvas.height = 0;
+          thumbCanvas.width = 0;
+          thumbCanvas.height = 0;
+
+          if (controller.signal.aborted) break;
           const deleted = isAutoBlank(inkRatio, thresholdRef.current);
           setPages((prev) => prev.map((p) => (p.number === n ? { ...p, thumb, inkRatio, deleted } : p)));
           setProgress(n);
         }
       } catch (err) {
-        console.error(err);
-        toast.error("Erro ao analisar o PDF.");
+        if (!controller.signal.aborted) {
+          console.error(err);
+          toast.error("Erro ao analisar o PDF.");
+        }
       } finally {
+        if (doc) await doc.destroy().catch(() => {});
         if (!controller.signal.aborted) setAnalyzing(false);
       }
     })();
@@ -118,7 +147,7 @@ export function RemoveBlankView({ file, pageCount, onBack, onUseResult }: ViewPr
     if (active.length === 0) { toast.error("Pelo menos uma página deve permanecer."); return; }
     setSaving(true);
     try {
-      const src = await PDFDocument.load(await file.arrayBuffer());
+      const src = await PDFDocument.load(await file.arrayBuffer(), { ignoreEncryption: true });
       const out = await PDFDocument.create();
       const copiedPages = await out.copyPages(src, active.map((p) => p.number - 1));
       for (const page of copiedPages) out.addPage(page);

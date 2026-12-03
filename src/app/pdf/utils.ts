@@ -182,27 +182,61 @@ export async function addImagePage(doc: PDFDocument, file: File) {
 }
 
 /**
- * Fraction (0-1) of pixels in the canvas whose color differs from the estimated
- * page background by more than `delta`. Background is estimated from the four
- * corners (rather than assumed pure white) so slightly tinted scans don't skew
- * the result. A small `delta` keeps the check sensitive to faint/light-colored
- * content that a naive "is it pure white" check would miss.
+ * Fraction (0-1) of interior pixels in the canvas whose color differs from the
+ * estimated page background by more than `delta`.
+ *
+ * Background is estimated via the median of a grid of interior samples (rather
+ * than the 4 extreme corners, where a single dark scanner border pixel would
+ * skew the average and make an entire blank page read as 100% ink). A thin 2%
+ * outer margin is ignored so scanner edge shadows don't trigger false content.
  */
-export function computeInkRatio(ctx: CanvasRenderingContext2D, w: number, h: number, delta = 10): number {
+export function computeInkRatio(ctx: CanvasRenderingContext2D, w: number, h: number, delta = 18): number {
   if (w <= 0 || h <= 0) return 0;
   const { data } = ctx.getImageData(0, 0, w, h);
-  const corners = [0, (w - 1) * 4, (h - 1) * w * 4, ((h - 1) * w + (w - 1)) * 4];
-  let br = 0, bg = 0, bb = 0;
-  for (const c of corners) { br += data[c]; bg += data[c + 1]; bb += data[c + 2]; }
-  br /= corners.length; bg /= corners.length; bb /= corners.length;
 
-  let inkPixels = 0;
-  const total = w * h;
-  for (let i = 0; i < data.length; i += 4) {
-    const dr = data[i] - br, dg = data[i + 1] - bg, db = data[i + 2] - bb;
-    if (Math.sqrt(dr * dr + dg * dg + db * db) > delta) inkPixels++;
+  const marginX = Math.floor(w * 0.02);
+  const marginY = Math.floor(h * 0.02);
+  const x0 = marginX;
+  const y0 = marginY;
+  const x1 = Math.max(x0 + 1, w - marginX);
+  const y1 = Math.max(y0 + 1, h - marginY);
+
+  // Sample a 16x16 grid inside the page to estimate background via median RGB
+  const rs: number[] = [];
+  const gs: number[] = [];
+  const bs: number[] = [];
+  const stepX = Math.max(1, Math.floor((x1 - x0) / 16));
+  const stepY = Math.max(1, Math.floor((y1 - y0) / 16));
+  for (let y = y0; y < y1; y += stepY) {
+    for (let x = x0; x < x1; x += stepX) {
+      const idx = (y * w + x) * 4;
+      rs.push(data[idx]);
+      gs.push(data[idx + 1]);
+      bs.push(data[idx + 2]);
+    }
   }
-  return inkPixels / total;
+  rs.sort((a, b) => a - b);
+  gs.sort((a, b) => a - b);
+  bs.sort((a, b) => a - b);
+  const mid = rs.length >> 1;
+  const br = rs[mid] ?? 255;
+  const bg = gs[mid] ?? 255;
+  const bb = bs[mid] ?? 255;
+
+  const deltaSq = delta * delta;
+  let inkPixels = 0;
+  const total = (x1 - x0) * (y1 - y0);
+  for (let y = y0; y < y1; y++) {
+    const rowOff = y * w;
+    for (let x = x0; x < x1; x++) {
+      const idx = (rowOff + x) * 4;
+      const dr = data[idx] - br;
+      const dg = data[idx + 1] - bg;
+      const db = data[idx + 2] - bb;
+      if (dr * dr + dg * dg + db * db > deltaSq) inkPixels++;
+    }
+  }
+  return total > 0 ? inkPixels / total : 0;
 }
 
 export function makePdfFile(bytes: Uint8Array, name: string): File {

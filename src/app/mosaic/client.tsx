@@ -41,11 +41,18 @@ const DEFAULT_CONFIG: MosaicConfig = {
   backgroundColor: "#FFFFFF",
 };
 
-export default function Client() {
+export default function Client({
+  initialFiles,
+  onBack,
+}: {
+  initialFiles?: File[];
+  onBack?: () => void;
+} = {}) {
   const [photos, setPhotos] = useState<MosaicPhoto[]>([]);
   const [config, setConfig] = useState<MosaicConfig>(DEFAULT_CONFIG);
   const [busy, setBusy] = useState<"copy" | "download" | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
+  const loadedInitialRef = useRef(false);
 
   const updateConfig = (updates: Partial<MosaicConfig>) =>
     setConfig((prev) => ({ ...prev, ...updates }));
@@ -82,6 +89,12 @@ export default function Client() {
     },
     [photos.length],
   );
+
+  useEffect(() => {
+    if (loadedInitialRef.current || !initialFiles || initialFiles.length === 0) return;
+    loadedInitialRef.current = true;
+    addPhotos(initialFiles);
+  }, [initialFiles, addPhotos]);
 
   const removePhoto = useCallback((id: string) => {
     setPhotos((prev) => prev.filter((p) => p.id !== id));
@@ -201,8 +214,16 @@ export default function Client() {
   const hasEnoughPhotos = photos.length >= MIN_PHOTOS;
   const template = activeTemplate ?? generateTemplate("grid", photos.length);
 
+  const embedded = !!onBack;
+
   return (
-    <div className="w-screen h-screen p-3 flex flex-col gap-3 lg:flex-row lg:p-4">
+    <div
+      className={
+        embedded
+          ? "w-full h-[calc(100vh-4rem)] flex flex-col gap-3 lg:flex-row"
+          : "w-screen h-screen p-3 flex flex-col gap-3 lg:flex-row lg:p-4"
+      }
+    >
       {/* Settings sidebar */}
       <div className="flex flex-col rounded-xl border overflow-hidden lg:w-[300px] lg:min-w-[300px] min-h-0">
         <MosaicSettings
@@ -242,13 +263,15 @@ export default function Client() {
 
       {/* Preview + photo strip */}
       <div className="flex-1 flex flex-col gap-3 min-h-0">
-        {photos.length > 0 && (
-          <button
-            onClick={resetAll}
-            className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors w-fit"
-          >
-            <ArrowLeft size={13} /> Recomeçar
-          </button>
+        {(onBack || photos.length > 0) && (
+          <div className="flex items-center justify-between">
+            <button
+              onClick={onBack ?? resetAll}
+              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors w-fit"
+            >
+              <ArrowLeft size={13} /> {onBack ? "Voltar" : "Recomeçar"}
+            </button>
+          </div>
         )}
 
         <div className="flex-1 min-h-0 rounded-xl border overflow-y-auto flex items-center justify-center p-4 bg-center bg-[radial-gradient(theme(colors.neutral.300)_1px,transparent_1px)] dark:bg-[radial-gradient(theme(colors.neutral.800)_1px,transparent_1px)] bg-[size:20px_20px]">
