@@ -4,6 +4,7 @@ import "./globals.css";
 
 import { CommandMenu } from "@/components/command-menu";
 import { LiquidGlassFilter, LiquidNavPill } from "@/components/liquid-glass";
+import { PwaUpdater } from "@/components/pwa-updater";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -76,6 +77,7 @@ export default function RootLayout({
               richColors
               className="font-mono"
             />
+            <PwaUpdater />
           </TooltipProvider>
         </ThemeProvider>
 
