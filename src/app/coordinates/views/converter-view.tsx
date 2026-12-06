@@ -75,6 +75,7 @@ export function ConverterView({ coordinate, onChange }: ConverterViewProps) {
         <Button
           variant="outline"
           size="icon"
+          aria-label={label}
           className="shrink-0 transition-transform active:scale-95"
           disabled={!coordinate}
           onClick={() => coordinate && copyCoordinate(coordinate, format)}
@@ -129,8 +130,9 @@ export function ConverterView({ coordinate, onChange }: ConverterViewProps) {
           <Label className="text-xs uppercase tracking-wide text-muted-foreground">
             Graus, minutos e segundos (DMS)
           </Label>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex items-center gap-2">
             <Input
+              aria-label="Coordenadas em DMS"
               value={dms}
               onChange={(e) => setDms(e.target.value)}
               onBlur={applyDms}
@@ -148,8 +150,9 @@ export function ConverterView({ coordinate, onChange }: ConverterViewProps) {
           <Label className="text-xs uppercase tracking-wide text-muted-foreground">
             UTM
           </Label>
-          <div className="flex flex-col gap-2 sm:flex-row">
+          <div className="flex items-center gap-2">
             <Input
+              aria-label="Coordenadas em UTM"
               value={utm}
               onChange={(e) => setUtm(e.target.value)}
               onBlur={applyUtm}

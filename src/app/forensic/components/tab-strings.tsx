@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import { Copy, Globe, EnvelopeSimple, Desktop, FolderOpen, Link as LinkIcon } from "@phosphor-icons/react";
+import { Copy, Globe, EnvelopeSimple, Desktop, FolderOpen, Link as LinkIcon, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -38,11 +38,12 @@ function IocSection({ iocs }: { iocs: IocResult }) {
                 {cat.label} ({cat.items.length})
               </span>
               <button
+                type="button"
                 onClick={() => {
                   navigator.clipboard.writeText(cat.items.join("\n"));
                   toast.success(`${cat.label} copiados!`);
                 }}
-                className="text-[11px] text-muted-foreground hover:text-foreground flex items-center gap-1"
+                className="text-[11px] text-muted-foreground hover:text-foreground flex items-center gap-1 rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
               >
                 <Copy size={11} />Copiar
               </button>
@@ -51,12 +52,13 @@ function IocSection({ iocs }: { iocs: IocResult }) {
               {cat.items.slice(0, 15).map((item) => (
                 <button
                   key={item}
+                  type="button"
                   onClick={() => {
                     navigator.clipboard.writeText(item);
                     toast.success("Copiado!");
                   }}
                   title="Clique para copiar"
-                  className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-background border hover:border-primary truncate max-w-xs"
+                  className="text-[11px] font-mono px-1.5 py-0.5 rounded bg-background border hover:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring truncate max-w-xs"
                 >
                   {item}
                 </button>
@@ -120,13 +122,14 @@ export function TabStrings({ stringsData }: { stringsData: StringsData }) {
             <button
               key={mode}
               type="button"
+              aria-pressed={encoding === mode}
               onClick={() => {
                 setEncoding(mode);
                 setPage(0);
               }}
               className={cn(
-                "px-2.5 text-[11px] font-medium",
-                encoding === mode ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground",
+                "px-2.5 text-[11px] font-medium tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                encoding === mode ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground",
               )}
             >
               {mode === "all" ? "Todos" : mode === "ascii" ? `ASCII (${stringsData.ascii.length})` : `UTF-16 (${stringsData.utf16.length})`}
@@ -139,13 +142,14 @@ export function TabStrings({ stringsData }: { stringsData: StringsData }) {
             <button
               key={n}
               type="button"
+              aria-pressed={minLen === n}
               onClick={() => {
                 setMinLen(n);
                 setPage(0);
               }}
               className={cn(
-                "px-1.5 py-0.5 rounded text-[11px] border",
-                minLen === n ? "bg-primary text-primary-foreground border-primary" : "bg-background",
+                "px-1.5 py-0.5 rounded text-[11px] tabular-nums border transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                minLen === n ? "bg-primary text-primary-foreground border-primary" : "bg-background hover:text-foreground",
               )}
             >
               {n}
@@ -153,7 +157,7 @@ export function TabStrings({ stringsData }: { stringsData: StringsData }) {
           ))}
         </div>
         <Button size="sm" variant="outline" className="h-8 text-xs" onClick={copyAll} disabled={filtered.length === 0}>
-          <Copy size={13} className="mr-1.5" />Copiar ({filtered.length})
+          <Copy size={13} />Copiar ({filtered.length})
         </Button>
       </div>
 
@@ -172,15 +176,17 @@ export function TabStrings({ stringsData }: { stringsData: StringsData }) {
       </ScrollArea>
 
       {pages > 1 && (
-        <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground">
-          <Button size="sm" variant="ghost" disabled={safePage === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
-            ← Anterior
+        <div className="flex items-center justify-between mt-2 text-xs text-muted-foreground tabular-nums">
+          <Button size="sm" variant="ghost" className="gap-1" disabled={safePage === 0} onClick={() => setPage((p) => Math.max(0, p - 1))}>
+            <CaretLeft size={13} />
+            Anterior
           </Button>
           <span>
             Página {safePage + 1}/{pages} ({filtered.length} strings)
           </span>
-          <Button size="sm" variant="ghost" disabled={safePage >= pages - 1} onClick={() => setPage((p) => p + 1)}>
-            Próxima →
+          <Button size="sm" variant="ghost" className="gap-1" disabled={safePage >= pages - 1} onClick={() => setPage((p) => p + 1)}>
+            Próxima
+            <CaretRight size={13} />
           </Button>
         </div>
       )}

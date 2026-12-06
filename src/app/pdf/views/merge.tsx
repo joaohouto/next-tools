@@ -60,6 +60,15 @@ export function MergeView({ initial, onBack, onUseResult }: MergeViewProps) {
   const objUrls = useRef<string[]>([]);
   const inFlightIds = useRef<Set<string>>(new Set());
   const slotRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const seenInitialIdsRef = useRef<Set<string>>(new Set(initial.map((i) => i.id)));
+
+  useEffect(() => {
+    const added = initial.filter((i) => !seenInitialIdsRef.current.has(i.id));
+    if (added.length === 0) return;
+    added.forEach((i) => seenInitialIdsRef.current.add(i.id));
+    setItems((prev) => [...prev, ...added]);
+    setResultBytes(null);
+  }, [initial]);
 
   useEffect(() => () => objUrls.current.forEach(URL.revokeObjectURL), []);
 

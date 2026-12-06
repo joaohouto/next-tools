@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import ReactCrop, { type PercentCrop } from "react-image-crop";
+import ReactCrop, {
+  centerCrop,
+  makeAspectCrop,
+  type PercentCrop,
+} from "react-image-crop";
 import "react-image-crop/dist/ReactCrop.css";
 import {
   ArrowClockwise,
@@ -17,7 +21,10 @@ import {
   FlipHorizontal,
   Highlighter,
   LineSegment,
+  Minus,
+  NumberCircleOne,
   PencilSimple,
+  Plus,
   Rectangle,
   TextT,
   Trash,
@@ -40,6 +47,7 @@ import {
   type FillMode,
   type HandleId,
   type Point,
+  type StepAnnotation,
   type TextAnnotation,
   type TextBgMode,
 } from "./edit-types";
@@ -72,6 +80,7 @@ const TOOLS: ToolDef[] = [
   { id: "arrow",       label: "Seta",         shortcut: "A", icon: <ArrowUpRight size={16} /> },
   { id: "line",        label: "Linha",        shortcut: "L", icon: <LineSegment size={16} /> },
   { id: "text",        label: "Texto",        shortcut: "T", icon: <TextT size={16} /> },
+  { id: "step",        label: "Passos",       shortcut: "N", icon: <NumberCircleOne size={16} /> },
   { id: "pixelate",    label: "Pixelar",      shortcut: "B", icon: <Checkerboard size={16} /> },
   { id: "crop",        label: "Recortar",     shortcut: "C", icon: <CropIcon size={16} /> },
 ];
@@ -83,6 +92,19 @@ const DEFAULT_CROP: PercentCrop = {
   width: 80,
   height: 80,
 };
+
+function makeCenteredAspectCrop(
+  aspect: number | null,
+  imgWidth: number,
+  imgHeight: number,
+): PercentCrop {
+  if (!aspect || imgWidth <= 0 || imgHeight <= 0) return DEFAULT_CROP;
+  let base = makeAspectCrop({ unit: "%", width: 80 }, aspect, imgWidth, imgHeight);
+  if (base.height > 90) {
+    base = makeAspectCrop({ unit: "%", height: 80 }, aspect, imgWidth, imgHeight);
+  }
+  return centerCrop(base, imgWidth, imgHeight);
+}
 
 type DragState =
   | { kind: "draw"; start: Point; draft: Annotation }
@@ -130,6 +152,8 @@ export function EditView({ file, onBack }: { file: File; onBack: () => void }) {
   const [strokeWidth, setStrokeWidth] = useState(4);
   const [highlighterWidth, setHighlighterWidth] = useState(26);
   const [fontSize, setFontSize] = useState(28);
+  const [stepRadius, setStepRadius] = useState(20);
+  const [nextStepNumber, setNextStepNumber] = useState(1);
   const [pixelBlockSize, setPixelBlockSize] = useState(14);
   const [fillMode, setFillMode] = useState<FillMode>("none");
   const [textBg, setTextBg] = useState<TextBgMode>("pill");
@@ -163,6 +187,8 @@ export function EditView({ file, onBack }: { file: File; onBack: () => void }) {
         setStrokeWidth(Math.max(2, Math.round(4 * baseScale)));
         setHighlighterWidth(Math.max(14, Math.round(26 * baseScale)));
         setFontSize(Math.max(16, Math.round(28 * baseScale)));
+        setStepRadius(Math.max(14, Math.round(20 * baseScale)));
+        setNextStepNumber(1);
         setPixelBlockSize(Math.max(8, Math.round(14 * baseScale)));
         setImg(loaded);
         setAnnotations([]);
@@ -375,8 +401,11 @@ export function EditView({ file, onBack }: { file: File; onBack: () => void }) {
       }
 
       if (e.key === "Escape") {
-        if (tool === "crop") setTool("select");
+        e.preventDefault();
         setSelectedId(null);
+        if (tool !== "select") {
+          setTool("select");
+        }
         return;
       }
 
@@ -386,14 +415,16 @@ export function EditView({ file, onBack }: { file: File; onBack: () => void }) {
       const matched = TOOLS.find((t) => t.shortcut === key);
       if (matched) {
         e.preventDefault();
-        if (matched.id === "crop") setCrop(DEFAULT_CROP);
+        if (matched.id === "crop" && img) {
+          setCrop(makeCenteredAspectCrop(cropAspect, img.naturalWidth, img.naturalHeight));
+        }
         setTool(matched.id);
       }
     };
 
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [undo, redo, selectedId, deleteSelected, tool]);
+  }, [undo, redo, selectedId, deleteSelected, tool, img, cropAspect]);
 
   // Pointer coordinate helper
   const getCanvasPoint = (e: React.PointerEvent<HTMLCanvasElement>): Point | null => {
@@ -454,6 +485,24 @@ export function EditView({ file, onBack }: { file: File; onBack: () => void }) {
       } else {
         setTextDraft({ editingId: null, x: pt.x, y: pt.y, text: "" });
       }
+      return;
+    }
+
+    if (tool === "step") {
+      const newStep: StepAnnotation = {
+        id: makeId(),
+        type: "step",
+        x: pt.x,
+        y: pt.y,
+        number: nextStepNumber,
+        radius: stepRadius,
+        color,
+      };
+      const next = [...annotations, newStep];
+      setAnnotations(next);
+      setSelectedId(newStep.id);
+      setNextStepNumber((n) => n + 1);
+      pushHistory(next);
       return;
     }
 
@@ -760,7 +809,8 @@ export function EditView({ file, onBack }: { file: File; onBack: () => void }) {
     effectiveType === "ellipse" ||
     effectiveType === "arrow" ||
     effectiveType === "line" ||
-    effectiveType === "text";
+    effectiveType === "text" ||
+    effectiveType === "step";
 
   const paletteColors =
     effectiveType === "highlighter" ? HIGHLIGHTER_COLORS : SOLID_COLORS;
@@ -780,10 +830,12 @@ export function EditView({ file, onBack }: { file: File; onBack: () => void }) {
 
   const showFillMode = effectiveType === "rect" || effectiveType === "ellipse";
   const showTextControls = effectiveType === "text";
+  const showStepControls = effectiveType === "step";
   const showPixelControls = effectiveType === "pixelate";
 
   const maxStroke = img ? Math.max(40, Math.round(Math.min(img.naturalWidth, img.naturalHeight) * 0.08)) : 60;
   const maxFont = img ? Math.max(72, Math.round(Math.min(img.naturalWidth, img.naturalHeight) * 0.14)) : 96;
+  const maxStepRadius = img ? Math.max(48, Math.round(Math.min(img.naturalWidth, img.naturalHeight) * 0.08)) : 64;
 
   return (
     <div className="flex flex-col gap-4">
@@ -872,7 +924,11 @@ export function EditView({ file, onBack }: { file: File; onBack: () => void }) {
                 onClick={() => {
                   if (textDraft) commitTextDraft();
                   if (t.id === "crop") {
-                    setCrop(DEFAULT_CROP);
+                    if (img) {
+                      setCrop(makeCenteredAspectCrop(cropAspect, img.naturalWidth, img.naturalHeight));
+                    } else {
+                      setCrop(DEFAULT_CROP);
+                    }
                     setSelectedId(null);
                   }
                   setTool(t.id);
@@ -903,7 +959,11 @@ export function EditView({ file, onBack }: { file: File; onBack: () => void }) {
                   type="button"
                   onClick={() => {
                     setCropAspect(p.ratio);
-                    setCrop(DEFAULT_CROP);
+                    if (img) {
+                      setCrop(makeCenteredAspectCrop(p.ratio, img.naturalWidth, img.naturalHeight));
+                    } else {
+                      setCrop(DEFAULT_CROP);
+                    }
                   }}
                   className={cn(
                     "px-2.5 py-1 rounded-md text-xs border transition-colors",
@@ -1117,6 +1177,90 @@ export function EditView({ file, onBack }: { file: File; onBack: () => void }) {
                       </button>
                     );
                   })}
+                </div>
+              </>
+            )}
+
+            {/* Step badge controls */}
+            {showStepControls && (
+              <>
+                <div className="flex items-center gap-2 min-w-[140px]">
+                  <span className="text-xs text-muted-foreground">Tamanho:</span>
+                  <Slider
+                    min={10}
+                    max={maxStepRadius}
+                    step={2}
+                    value={[
+                      selectedAnnotation?.type === "step"
+                        ? selectedAnnotation.radius
+                        : stepRadius,
+                    ]}
+                    onValueChange={([v]) => {
+                      setStepRadius(v);
+                      if (selectedAnnotation?.type === "step") {
+                        updateSelected((a) =>
+                          a.type === "step" ? { ...a, radius: v } : a,
+                        );
+                      }
+                    }}
+                    className="w-24"
+                  />
+                  <span className="text-xs tabular-nums text-muted-foreground w-6 text-right">
+                    {selectedAnnotation?.type === "step"
+                      ? selectedAnnotation.radius
+                      : stepRadius}
+                  </span>
+                </div>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-xs text-muted-foreground">
+                    {selectedAnnotation?.type === "step" ? "Número:" : "Próximo:"}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Diminuir número"
+                    onClick={() => {
+                      if (selectedAnnotation?.type === "step") {
+                        updateSelected((a) =>
+                          a.type === "step" ? { ...a, number: Math.max(1, a.number - 1) } : a,
+                        );
+                      } else {
+                        setNextStepNumber((n) => Math.max(1, n - 1));
+                      }
+                    }}
+                    className="size-6 rounded-md border bg-background hover:bg-muted flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Minus size={12} />
+                  </button>
+                  <span className="text-xs font-mono font-semibold tabular-nums w-6 text-center">
+                    {selectedAnnotation?.type === "step"
+                      ? selectedAnnotation.number
+                      : nextStepNumber}
+                  </span>
+                  <button
+                    type="button"
+                    aria-label="Aumentar número"
+                    onClick={() => {
+                      if (selectedAnnotation?.type === "step") {
+                        updateSelected((a) =>
+                          a.type === "step" ? { ...a, number: Math.min(99, a.number + 1) } : a,
+                        );
+                      } else {
+                        setNextStepNumber((n) => Math.min(99, n + 1));
+                      }
+                    }}
+                    className="size-6 rounded-md border bg-background hover:bg-muted flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <Plus size={12} />
+                  </button>
+                  {selectedAnnotation?.type !== "step" && nextStepNumber !== 1 && (
+                    <button
+                      type="button"
+                      onClick={() => setNextStepNumber(1)}
+                      className="px-2 py-0.5 rounded-md text-xs border bg-background hover:bg-muted text-muted-foreground hover:text-foreground transition-colors"
+                    >
+                      Reiniciar (1)
+                    </button>
+                  )}
                 </div>
               </>
             )}

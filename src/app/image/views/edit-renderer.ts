@@ -7,6 +7,7 @@ import type {
   Point,
   RectBox,
   ShapeAnnotation,
+  StepAnnotation,
   StrokeAnnotation,
   TextAnnotation,
 } from "./edit-types";
@@ -229,6 +230,35 @@ function drawTextAnnotation(ctx: CanvasRenderingContext2D, ann: TextAnnotation) 
   ctx.restore();
 }
 
+function drawStepAnnotation(ctx: CanvasRenderingContext2D, ann: StepAnnotation) {
+  const r = Math.max(8, ann.radius);
+  const label = String(ann.number);
+  const fontSize = Math.round(label.length >= 2 ? r * 0.96 : r * 1.15);
+
+  ctx.save();
+  ctx.shadowColor = "rgba(0, 0, 0, 0.28)";
+  ctx.shadowBlur = Math.max(4, r * 0.35);
+  ctx.shadowOffsetY = Math.max(1, r * 0.1);
+
+  ctx.beginPath();
+  ctx.arc(ann.x, ann.y, r, 0, Math.PI * 2);
+  ctx.fillStyle = ann.color;
+  ctx.fill();
+
+  // Crisp outer ring for contrast on any background
+  ctx.shadowColor = "transparent";
+  ctx.lineWidth = Math.max(2, r * 0.14);
+  ctx.strokeStyle = "#FFFFFF";
+  ctx.stroke();
+
+  ctx.font = `700 ${fontSize}px system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillStyle = getContrastColor(ann.color);
+  ctx.fillText(label, ann.x, ann.y + fontSize * 0.04);
+  ctx.restore();
+}
+
 function drawPixelateAnnotation(
   ctx: CanvasRenderingContext2D,
   image: HTMLImageElement,
@@ -305,6 +335,13 @@ export function getAnnotationBounds(
     }
     case "text":
       return measureTextBox(ctx, ann);
+    case "step":
+      return {
+        x: ann.x - ann.radius,
+        y: ann.y - ann.radius,
+        width: ann.radius * 2,
+        height: ann.radius * 2,
+      };
   }
 }
 
@@ -397,6 +434,9 @@ export function renderScene(
         break;
       case "text":
         drawTextAnnotation(ctx, ann);
+        break;
+      case "step":
+        drawStepAnnotation(ctx, ann);
         break;
     }
   }
@@ -522,6 +562,12 @@ export function hitTestAnnotation(
         }
         break;
       }
+      case "step": {
+        if (Math.hypot(point.x - ann.x, point.y - ann.y) <= ann.radius + tolerance) {
+          return ann;
+        }
+        break;
+      }
     }
   }
   return null;
@@ -533,6 +579,7 @@ export function translateAnnotation(ann: Annotation, dx: number, dy: number): An
     case "ellipse":
     case "pixelate":
     case "text":
+    case "step":
       return { ...ann, x: ann.x + dx, y: ann.y + dy };
     case "arrow":
     case "line":

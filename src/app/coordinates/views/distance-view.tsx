@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Compass, Ruler } from "@phosphor-icons/react";
+import { ArrowsDownUp, Compass, Ruler } from "@phosphor-icons/react";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -45,6 +45,7 @@ export function DistanceView({ origin }: DistanceViewProps) {
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               type="number"
+              aria-label="Latitude do Ponto A"
               value={pointA.lat}
               onChange={(e) => setPointA({ ...pointA, lat: parseFloat(e.target.value) || 0 })}
               placeholder="Latitude"
@@ -52,6 +53,7 @@ export function DistanceView({ origin }: DistanceViewProps) {
             />
             <Input
               type="number"
+              aria-label="Longitude do Ponto A"
               value={pointA.lng}
               onChange={(e) => setPointA({ ...pointA, lng: parseFloat(e.target.value) || 0 })}
               placeholder="Longitude"
@@ -63,10 +65,25 @@ export function DistanceView({ origin }: DistanceViewProps) {
         <Separator />
 
         <div className="flex flex-col gap-2">
-          <span className="text-xs uppercase tracking-wide text-muted-foreground">Ponto B</span>
+          <div className="flex items-center justify-between">
+            <span className="text-xs uppercase tracking-wide text-muted-foreground">Ponto B</span>
+            <Button
+              variant="ghost"
+              size="sm"
+              className="h-7 text-xs transition-transform active:scale-95"
+              onClick={() => {
+                setPointA(pointB);
+                setPointB(pointA);
+              }}
+            >
+              <ArrowsDownUp size={13} />
+              Inverter A ↔ B
+            </Button>
+          </div>
           <div className="flex flex-col gap-2 sm:flex-row">
             <Input
               type="number"
+              aria-label="Latitude do Ponto B"
               value={pointB.lat}
               onChange={(e) => setPointB({ ...pointB, lat: parseFloat(e.target.value) || 0 })}
               placeholder="Latitude"
@@ -74,6 +91,7 @@ export function DistanceView({ origin }: DistanceViewProps) {
             />
             <Input
               type="number"
+              aria-label="Longitude do Ponto B"
               value={pointB.lng}
               onChange={(e) => setPointB({ ...pointB, lng: parseFloat(e.target.value) || 0 })}
               placeholder="Longitude"

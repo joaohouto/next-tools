@@ -81,6 +81,22 @@ export function ConvertView({ initialFiles, onBack }: { initialFiles: File[]; on
   const [quality, setQuality] = useState(92);
   const [processing, setProcessing] = useState(false);
   const resultUrlsRef = useRef<Set<string>>(new Set());
+  const seenInitialRef = useRef<Set<File>>(new Set(initialFiles));
+
+  useEffect(() => {
+    const added = initialFiles.filter((f) => !seenInitialRef.current.has(f));
+    if (added.length === 0) return;
+    added.forEach((f) => seenInitialRef.current.add(f));
+    setItems((prev) => [
+      ...prev,
+      ...added.map((file) => ({
+        id: `${file.name}-${Date.now()}-${Math.random()}`,
+        file,
+        previewUrl: "",
+        status: "idle" as const,
+      })),
+    ]);
+  }, [initialFiles]);
 
   useEffect(() => {
     const urls = resultUrlsRef.current;

@@ -14,11 +14,16 @@ import {
   FileText,
   Binary,
   CaretDown,
+  SealCheck,
+  LockSimple,
+  ShieldWarning,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -43,6 +48,7 @@ import { generateMarkdownReport, generateHtmlReport } from "./forensic-report";
 import { CompareView } from "./compare-view";
 import {
   PrivacyBadge,
+  CorruptionBadge,
   isImage,
   isPdf,
   isOffice,
@@ -57,6 +63,7 @@ import { TabHex } from "./components/tab-hex";
 import { TabLocation } from "./components/tab-location";
 import { TabTimeline, buildTimeline } from "./components/tab-timeline";
 import { TabForensic } from "./components/tab-forensic";
+import { TabPdfSignatures } from "./components/tab-pdf-signatures";
 
 // ─── Flags & privacy ──────────────────────────────────────────────────────────
 
@@ -114,6 +121,46 @@ function buildFlags(result: ForensicResult): ForensicFlag[] {
     description: "Múltiplos marcadores %%EOF indicam que o PDF foi modificado após a criação original.",
     severity: "info",
     active: (pdfMeta?.threats?.incrementalUpdates ?? 0) > 1,
+  });
+
+  flags.push({
+    id: "pdf_sig_tampered",
+    label: "Assinatura PDF adulterada ou inválida",
+    description: "O hash do ByteRange ou a verificação criptográfica de uma assinatura digital PDF falhou — possível adulteração.",
+    severity: "danger",
+    active: !!(pdfMeta?.signatures?.hasTampered || pdfMeta?.signatures?.hasInvalid),
+  });
+
+  flags.push({
+    id: "pdf_sig_modified_after",
+    label: "PDF modificado após a última assinatura",
+    description: "Existem bytes adicionados após o ByteRange da última assinatura digital — alteração pós-assinatura.",
+    severity: "warning",
+    active: !!pdfMeta?.signatures?.hasModifiedAfterLastSig,
+  });
+
+  flags.push({
+    id: "pdf_sig_weak_algo",
+    label: "Assinatura PDF com hash fraco (MD5/SHA-1)",
+    description: "Uma assinatura digital do PDF utiliza algoritmo criptográfico obsoleto (MD5 ou SHA-1).",
+    severity: "warning",
+    active: !!pdfMeta?.signatures?.hasWeakAlgo,
+  });
+
+  flags.push({
+    id: "pdf_sig_self_signed",
+    label: "Assinatura PDF com certificado autoassinado",
+    description: "O certificado usado para assinar o PDF foi autoassinado e não emitido por uma Autoridade Certificadora.",
+    severity: "warning",
+    active: !!pdfMeta?.signatures?.hasSelfSigned,
+  });
+
+  flags.push({
+    id: "pdf_sig_icp_pii",
+    label: "Dados pessoais (CPF/CNPJ) em certificado ICP-Brasil",
+    description: "O certificado digital embutido na assinatura do PDF expõe CPF, CNPJ ou data de nascimento em extensões ICP-Brasil.",
+    severity: "info",
+    active: !!(pdfMeta?.signatures?.signatures.some((s) => s.signerCert?.icpBrasil?.cpf || s.signerCert?.icpBrasil?.cnpj)),
   });
 
   flags.push({
@@ -268,6 +315,11 @@ function buildPrivacyScore(result: ForensicResult): number {
   if (exif?.make || exif?.model) score += 10;
   if (exif?.iptc && Object.keys(exif.iptc).length > 0) score += 10;
   if (pdfMeta?.author || officeMeta?.creator || officeMeta?.lastModifiedBy) score += 10;
+  if (pdfMeta?.signatures?.signatures.some((s) => s.signerCert?.icpBrasil?.cpf || s.signerCert?.icpBrasil?.cnpj)) {
+    score += 15;
+  } else if (pdfMeta?.signatures && pdfMeta.signatures.count > 0) {
+    score += 5;
+  }
   if (officeMeta?.company) score += 5;
   if (exif?.software || mediaMeta?.encoder) score += 5;
   if (exif?.xmp && Object.keys(exif.xmp).length > 0) score += 5;
@@ -533,17 +585,29 @@ export default function ForenseClient() {
   }, [result.file, result.rawBytes]);
 
   const hasGps = !!(result.exif?.gps || result.mediaMeta?.gps);
+  const pdfSigCount = result.pdfMeta?.signatures?.count ?? 0;
+  const hasPdfSignatures = pdfSigCount > 0;
   const timeline = buildTimeline(result);
   const hasTimeline = timeline.length >= 2;
   const compareReady = compareResult?.status === "done";
 
   if (result.status === "idle" || result.status === "error") {
     return (
-      <div className="min-h-screen flex items-center justify-center p-6">
-        <div className="w-full max-w-md flex flex-col gap-3">
+      <div className="min-h-screen flex items-center justify-center p-6 pb-24">
+        <div className="w-full max-w-md flex flex-col gap-4">
           {result.status === "error" && (
-            <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive">
-              {result.error}
+            <div
+              role="alert"
+              className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-sm text-destructive flex items-start justify-between gap-2"
+            >
+              <span>{result.error}</span>
+              <button
+                type="button"
+                onClick={reset}
+                className="text-xs underline underline-offset-2 shrink-0 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded"
+              >
+                Limpar
+              </button>
             </div>
           )}
           <FileDropzone
@@ -553,6 +617,15 @@ export default function ForenseClient() {
             title="Analisador Forense"
             label="Arraste, clique ou cole (Ctrl+V) qualquer arquivo"
           />
+          <div className="space-y-1.5 text-center px-2">
+            <p className="text-xs text-muted-foreground leading-relaxed text-balance">
+              <LockSimple size={12} className="inline-block mr-1.5 -mt-0.5 align-middle" />
+              Análise 100% local — nenhum arquivo sai do navegador.
+            </p>
+            <p className="text-[11px] text-muted-foreground/80 leading-relaxed text-balance">
+              Hashes · EXIF &amp; GPS · Assinaturas PDF (ICP-Brasil / CMS) · Strings &amp; IOCs · Hex · Comparação
+            </p>
+          </div>
         </div>
       </div>
     );
@@ -560,9 +633,31 @@ export default function ForenseClient() {
 
   if (result.status === "processing" && !result.basic) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-3">
-        <Spinner />
-        <p className="text-muted-foreground text-sm">Processando arquivo…</p>
+      <div className="max-w-4xl mx-auto pt-6 pb-24 px-4 space-y-5" aria-busy="true" aria-label="Processando arquivo">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2.5 min-w-0">
+            <Spinner className="size-4 shrink-0" />
+            <div className="space-y-1.5 min-w-0">
+              <p className="font-semibold text-sm truncate">{result.file?.name ?? "Processando arquivo…"}</p>
+              <p className="text-xs text-muted-foreground">Calculando hashes, entropia e metadados…</p>
+            </div>
+          </div>
+        </div>
+        <Separator />
+        <div className="flex gap-2">
+          <Skeleton className="h-8 w-16" />
+          <Skeleton className="h-8 w-24" />
+          <Skeleton className="h-8 w-28" />
+          <Skeleton className="h-8 w-16" />
+          <Skeleton className="h-8 w-20" />
+        </div>
+        <div className="space-y-2.5 pt-2">
+          <Skeleton className="h-4 w-40" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-full" />
+          <Skeleton className="h-9 w-3/4" />
+        </div>
       </div>
     );
   }
@@ -570,50 +665,52 @@ export default function ForenseClient() {
   const file = result.file!;
   const isProcessing = result.status === "processing";
   const canAnonymize = isImage(file) || isPdf(file) || isOoxml(file);
+  const activeFlagsCount = (result.flags ?? []).filter((f) => f.active).length;
+  const dangerFlagsCount = (result.flags ?? []).filter((f) => f.active && f.severity === "danger").length;
+  const pdfSigs = result.pdfMeta?.signatures;
 
   return (
-    <div className="max-w-3xl mx-auto py-6 px-4 space-y-4">
+    <div className="max-w-4xl mx-auto pt-6 pb-24 px-4 space-y-4">
       {/* Header */}
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-2 min-w-0">
-          <ScanSearch size={20} className="shrink-0" />
+        <div className="flex items-center gap-2.5 min-w-0">
+          <ScanSearch size={20} className="shrink-0 text-muted-foreground" />
           <div className="min-w-0">
-            <p className="font-semibold text-sm truncate">{file.name}</p>
-            <p className="text-xs text-muted-foreground">
+            <h1 className="font-semibold text-sm truncate leading-tight">{file.name}</h1>
+            <p className="text-xs text-muted-foreground tabular-nums mt-0.5">
               {formatBytes(file.size)} · {file.type || "tipo desconhecido"}
             </p>
           </div>
-          {isProcessing && <Spinner className="size-4 ml-1" />}
-          {!isProcessing && result.privacyScore !== undefined && <PrivacyBadge score={result.privacyScore} />}
+          {isProcessing && <Spinner className="size-4 ml-1 shrink-0" />}
         </div>
         <div className="flex gap-2 flex-wrap">
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button size="sm" variant="outline" disabled={!result.basic}>
-                <Download size={13} className="mr-1.5" />
+                <Download size={13} />
                 Exportar
-                <CaretDown size={11} className="ml-1 opacity-70" />
+                <CaretDown size={11} className="opacity-70" />
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuItem onClick={exportHtmlPrint}>
-                <FileHtml size={14} className="mr-2" />Relatório HTML / Imprimir PDF
+                <FileHtml size={14} />Relatório HTML / Imprimir PDF
               </DropdownMenuItem>
               <DropdownMenuItem onClick={exportMarkdown}>
-                <FileText size={14} className="mr-2" />Relatório Markdown (.md)
+                <FileText size={14} />Relatório Markdown (.md)
               </DropdownMenuItem>
               <DropdownMenuItem onClick={exportJson}>
-                <FileCode size={14} className="mr-2" />Baixar JSON bruto
+                <FileCode size={14} />Baixar JSON bruto
               </DropdownMenuItem>
               <DropdownMenuItem onClick={copyJson}>
-                <Copy size={14} className="mr-2" />Copiar JSON
+                <Copy size={14} />Copiar JSON
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
 
           {canAnonymize && (
             <Button size="sm" variant="outline" onClick={handleAnonymize} disabled={isProcessing}>
-              <ShieldOff size={13} className="mr-1.5" />Anonimizar
+              <ShieldOff size={13} />Anonimizar
             </Button>
           )}
           <Button
@@ -622,14 +719,69 @@ export default function ForenseClient() {
             onClick={toggleCompare}
             disabled={isProcessing}
           >
-            <GitCompare size={13} className="mr-1.5" />
+            <GitCompare size={13} />
             {compareMode ? "Fechar comparação" : "Comparar"}
           </Button>
           <Button size="sm" variant="ghost" onClick={reset}>
-            <RefreshCw size={13} className="mr-1.5" />Novo
+            <RefreshCw size={13} />Novo
           </Button>
         </div>
       </div>
+
+      {/* Verdict summary strip */}
+      {!isProcessing && (
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          {result.corruption && <CorruptionBadge status={result.corruption.status} />}
+          {result.privacyScore !== undefined && <PrivacyBadge score={result.privacyScore} />}
+          {activeFlagsCount > 0 && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("forense")}
+              className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Badge
+                variant={dangerFlagsCount > 0 ? "destructive" : "outline"}
+                className={
+                  dangerFlagsCount > 0
+                    ? "gap-1 tabular-nums cursor-pointer"
+                    : "gap-1 tabular-nums cursor-pointer border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                }
+              >
+                <ShieldWarning size={11} />
+                {activeFlagsCount} {activeFlagsCount === 1 ? "alerta" : "alertas"}
+              </Badge>
+            </button>
+          )}
+          {hasPdfSignatures && pdfSigs && (
+            <button
+              type="button"
+              onClick={() => setActiveTab("assinaturas")}
+              className="inline-flex items-center rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Badge
+                variant={pdfSigs.hasTampered || pdfSigs.hasInvalid ? "destructive" : "outline"}
+                className={
+                  pdfSigs.hasTampered || pdfSigs.hasInvalid
+                    ? "gap-1 tabular-nums cursor-pointer"
+                    : pdfSigs.hasModifiedAfterLastSig
+                      ? "gap-1 tabular-nums cursor-pointer border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300"
+                      : "gap-1 tabular-nums cursor-pointer border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                }
+              >
+                <SealCheck size={11} />
+                {pdfSigs.count} {pdfSigs.count === 1 ? "assinatura PDF" : "assinaturas PDF"}
+                {pdfSigs.hasTampered
+                  ? " · adulterada"
+                  : pdfSigs.hasInvalid
+                    ? " · inválida"
+                    : pdfSigs.hasModifiedAfterLastSig
+                      ? " · modificado após"
+                      : " · íntegra"}
+              </Badge>
+            </button>
+          )}
+        </div>
+      )}
 
       <Separator />
 
@@ -643,6 +795,11 @@ export default function ForenseClient() {
             <Binary size={11} className="mr-1" />Hex
           </TabsTrigger>
           {hasGps && <TabsTrigger value="localizacao" className="text-xs">Localização</TabsTrigger>}
+          {hasPdfSignatures && (
+            <TabsTrigger value="assinaturas" className="text-xs">
+              <SealCheck size={11} className="mr-1" />Assinaturas ({pdfSigCount})
+            </TabsTrigger>
+          )}
           {hasTimeline && (
             <TabsTrigger value="timeline" className="text-xs">
               <Clock size={11} className="mr-1" />Timeline
@@ -682,6 +839,16 @@ export default function ForenseClient() {
           </TabsContent>
         )}
 
+        {hasPdfSignatures && result.pdfMeta?.signatures && (
+          <TabsContent value="assinaturas" className="mt-4">
+            <TabPdfSignatures
+              analysis={result.pdfMeta.signatures}
+              fileSize={file.size}
+              onJumpToHex={jumpToHex}
+            />
+          </TabsContent>
+        )}
+
         {hasTimeline && (
           <TabsContent value="timeline" className="mt-4">
             <TabTimeline result={result} />
@@ -689,7 +856,11 @@ export default function ForenseClient() {
         )}
 
         <TabsContent value="forense" className="mt-4">
-          <TabForensic result={result} onJumpToHex={jumpToHex} />
+          <TabForensic
+            result={result}
+            onJumpToHex={jumpToHex}
+            onOpenSignatures={hasPdfSignatures ? () => setActiveTab("assinaturas") : undefined}
+          />
         </TabsContent>
 
         {compareMode && (

@@ -9,6 +9,8 @@ import {
   Eye,
   CheckCircle,
   XCircle,
+  ArrowRight,
+  X,
 } from "@phosphor-icons/react";
 import {
   BarChart,
@@ -151,15 +153,31 @@ export function TabGeral({
       {/* Hash Verifier */}
       <div className="pt-2 pb-1">
         <div className="flex flex-col sm:flex-row sm:items-center gap-2">
-          <Input
-            value={expectedHash}
-            onChange={(e) => setExpectedHash(e.target.value)}
-            placeholder="Colar hash esperado (MD5, SHA-1 ou SHA-256) para verificar…"
-            className="h-8 text-xs font-mono"
-          />
+          <div className="relative flex-1">
+            <Input
+              value={expectedHash}
+              onChange={(e) => setExpectedHash(e.target.value)}
+              aria-label="Hash esperado para verificação"
+              placeholder="Colar hash esperado (MD5, SHA-1 ou SHA-256) para verificar…"
+              className="h-8 text-xs font-mono pr-7"
+            />
+            {expectedHash && (
+              <button
+                type="button"
+                aria-label="Limpar hash"
+                onClick={() => setExpectedHash("")}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground rounded p-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
           {cleanInput.length > 0 && (
             matchedAlgo ? (
-              <Badge className="bg-green-600 text-white hover:bg-green-600 text-xs shrink-0 gap-1">
+              <Badge
+                variant="outline"
+                className="border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs shrink-0 gap-1"
+              >
                 <CheckCircle size={13} />
                 Corresponde ({matchedAlgo})
               </Badge>
@@ -176,7 +194,7 @@ export function TabGeral({
       <SectionTitle icon={<BarChart2 size={14} />}>Análise de Entropia</SectionTitle>
       <div className="flex flex-col sm:flex-row sm:items-start gap-1 py-2 border-b border-border/50">
         <span className="text-muted-foreground text-xs font-medium w-44 shrink-0 pt-0.5">Entropia de Shannon</span>
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex items-center gap-2 flex-wrap tabular-nums">
           <span className={cn("text-sm font-mono", entropyColor)}>{basic.entropy.toFixed(3)} bits/byte</span>
           {entropyRegions && (
             <span className="text-xs text-muted-foreground">
@@ -193,13 +211,15 @@ export function TabGeral({
       <div className="flex flex-col sm:flex-row sm:items-center gap-1 py-2 border-b border-border/50">
         <span className="text-muted-foreground text-xs font-medium w-44 shrink-0">Magic bytes</span>
         <div className="flex items-center gap-2 flex-wrap">
-          <span className="text-xs font-mono break-all">{basic.signature.magicBytes}</span>
+          <span className="text-xs font-mono tabular-nums break-all">{basic.signature.magicBytes}</span>
           {onJumpToHex && (
             <button
+              type="button"
               onClick={() => onJumpToHex(0)}
-              className="text-[11px] text-primary hover:underline shrink-0"
+              className="inline-flex items-center gap-1 text-[11px] text-primary hover:underline underline-offset-2 shrink-0 rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              Ver no Hex →
+              Ver no Hex
+              <ArrowRight size={11} />
             </button>
           )}
         </div>
@@ -209,12 +229,22 @@ export function TabGeral({
       <div className="flex items-center gap-2 py-2 flex-wrap">
         <span className="text-muted-foreground text-xs font-medium w-44 shrink-0">Correspondência</span>
         {basic.signature.match ? (
-          <Badge className="bg-green-600 text-white hover:bg-green-600 text-xs">MIME Válido</Badge>
+          <Badge
+            variant="outline"
+            className="border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs"
+          >
+            MIME Válido
+          </Badge>
         ) : (
           <Badge variant="destructive" className="text-xs">MIME Incompatível</Badge>
         )}
         {basic.signature.extensionMatch ? (
-          <Badge className="bg-green-600 text-white hover:bg-green-600 text-xs">Extensão Válida</Badge>
+          <Badge
+            variant="outline"
+            className="border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs"
+          >
+            Extensão Válida
+          </Badge>
         ) : (
           <Badge variant="destructive" className="text-xs">Extensão Incompatível</Badge>
         )}

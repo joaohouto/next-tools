@@ -52,7 +52,7 @@ export default function Client({
   const [config, setConfig] = useState<MosaicConfig>(DEFAULT_CONFIG);
   const [busy, setBusy] = useState<"copy" | "download" | null>(null);
   const previewRef = useRef<HTMLDivElement>(null);
-  const loadedInitialRef = useRef(false);
+  const seenInitialRef = useRef<Set<File>>(new Set());
 
   const updateConfig = (updates: Partial<MosaicConfig>) =>
     setConfig((prev) => ({ ...prev, ...updates }));
@@ -91,9 +91,11 @@ export default function Client({
   );
 
   useEffect(() => {
-    if (loadedInitialRef.current || !initialFiles || initialFiles.length === 0) return;
-    loadedInitialRef.current = true;
-    addPhotos(initialFiles);
+    if (!initialFiles || initialFiles.length === 0) return;
+    const added = initialFiles.filter((f) => !seenInitialRef.current.has(f));
+    if (added.length === 0) return;
+    added.forEach((f) => seenInitialRef.current.add(f));
+    addPhotos(added);
   }, [initialFiles, addPhotos]);
 
   const removePhoto = useCallback((id: string) => {

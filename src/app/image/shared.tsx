@@ -1,7 +1,7 @@
 "use client";
 
 import { useRef, useState, useEffect } from "react";
-import { ArrowLeft, Images, Image as ImageIcon } from "@phosphor-icons/react";
+import { ArrowLeft, Images, Image as ImageIcon, Plus } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { CHECKERBOARD } from "./types";
 
@@ -9,10 +9,14 @@ export function ImageDropZone({
   onFiles,
   compact = false,
   multiple = false,
+  title,
+  subtitle,
 }: {
   onFiles: (files: File[]) => void;
   compact?: boolean;
   multiple?: boolean;
+  title?: string;
+  subtitle?: string;
 }) {
   const [over, setOver] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
@@ -42,16 +46,25 @@ export function ImageDropZone({
   if (compact) {
     return (
       <div
+        role="button"
+        tabIndex={0}
+        aria-label="Adicionar mais imagens"
         onDragOver={(e) => { e.preventDefault(); setOver(true); }}
         onDragLeave={() => setOver(false)}
         onDrop={(e) => { e.preventDefault(); setOver(false); handle(e.dataTransfer.files); }}
         onClick={() => ref.current?.click()}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            ref.current?.click();
+          }
+        }}
         className={cn(
-          "border-2 border-dashed rounded-2xl cursor-pointer transition-all flex items-center justify-center gap-2 py-3 px-4 select-none",
+          "border-2 border-dashed rounded-2xl cursor-pointer transition-all flex items-center justify-center gap-2 py-3 px-4 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
           over ? "border-primary bg-primary/5" : "border-foreground/20 hover:border-foreground/40 bg-muted/30",
         )}
       >
-        <Images size={15} className={cn("text-muted-foreground shrink-0", over && "text-primary")} />
+        <Plus size={15} className={cn("text-muted-foreground shrink-0", over && "text-primary")} />
         <p className="text-sm text-muted-foreground">Adicionar mais imagens</p>
         <input ref={ref} type="file" accept="image/*" multiple={multiple} className="hidden"
           onChange={(e) => handle(e.target.files)} />
@@ -61,12 +74,21 @@ export function ImageDropZone({
 
   return (
     <div
+      role="button"
+      tabIndex={0}
+      aria-label={multiple ? "Selecionar ou arrastar imagens" : "Selecionar ou arrastar uma imagem"}
       onDragOver={(e) => { e.preventDefault(); setOver(true); }}
       onDragLeave={() => setOver(false)}
       onDrop={(e) => { e.preventDefault(); setOver(false); handle(e.dataTransfer.files); }}
       onClick={() => ref.current?.click()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          ref.current?.click();
+        }
+      }}
       className={cn(
-        "border-2 border-dashed rounded-2xl cursor-pointer transition-all flex flex-col items-center justify-center gap-3 py-10 px-8 select-none",
+        "border-2 border-dashed rounded-2xl cursor-pointer transition-all flex flex-col items-center justify-center gap-3 py-10 px-6 sm:px-8 select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
         over ? "border-primary bg-primary/5" : "border-foreground/20 hover:border-foreground/40 bg-muted/30",
       )}
     >
@@ -74,11 +96,11 @@ export function ImageDropZone({
         <Images size={22} className={cn("text-muted-foreground", over && "text-primary")} />
       </div>
       <div className="text-center">
-        <p className="text-sm font-medium">
-          {multiple ? "Arraste, clique ou cole uma ou mais imagens" : "Arraste, clique ou cole uma imagem"}
+        <p className="text-sm font-medium text-balance">
+          {title ?? (multiple ? "Arraste, clique ou cole uma ou mais imagens" : "Arraste, clique ou cole uma imagem")}
         </p>
-        <p className="text-xs text-muted-foreground mt-0.5 text-balance text-center">
-          Edição rápida · Comprimir · Converter · Mosaico · Remover fundo · Vetorizar
+        <p className="text-xs text-muted-foreground mt-1 text-balance leading-relaxed">
+          {subtitle ?? "Edição rápida, Comprimir, Converter, Mosaico, Remover fundo e Vetorizar"}
         </p>
       </div>
       <input ref={ref} type="file" accept="image/*" multiple={multiple} className="hidden"
@@ -108,9 +130,9 @@ export function ActionCard({
       onClick={onClick}
       disabled={disabled}
       className={cn(
-        "flex flex-col items-start gap-2 p-3 border rounded-xl transition-all text-left w-full relative",
+        "flex flex-col items-start gap-2 p-3 border rounded-xl transition-all text-left w-full relative focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
         disabled
-          ? "opacity-40 cursor-not-allowed bg-muted/10"
+          ? "opacity-45 cursor-not-allowed bg-muted/10"
           : "hover:border-primary hover:bg-primary/5 cursor-pointer",
       )}
     >
@@ -132,8 +154,11 @@ export function ActionCard({
 
 export function BackBtn({ onClick }: { onClick: () => void }) {
   return (
-    <button onClick={onClick}
-      className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors w-fit">
+    <button
+      type="button"
+      onClick={onClick}
+      className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors w-fit rounded py-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
       <ArrowLeft size={13} /> Voltar
     </button>
   );

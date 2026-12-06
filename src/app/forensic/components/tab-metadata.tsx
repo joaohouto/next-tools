@@ -8,6 +8,7 @@ import {
   FileArchive as Archive,
   ArrowsClockwise as RefreshCw,
   Lightning as Zap,
+  Warning,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -173,11 +174,11 @@ export function TabMetadata({ result }: { result: ForensicResult }) {
                   >
                     {elaLoading ? (
                       <>
-                        <Spinner className="size-3 mr-1.5" />Computando ELA…
+                        <Spinner className="size-3" />Computando ELA…
                       </>
                     ) : (
                       <>
-                        <Zap size={12} className="mr-1.5" />Analisar com ELA
+                        <Zap size={12} />Analisar com ELA
                       </>
                     )}
                   </Button>
@@ -210,7 +211,7 @@ export function TabMetadata({ result }: { result: ForensicResult }) {
                     onClick={() => runEla(elaQuality, elaScale)}
                     disabled={elaLoading}
                   >
-                    <RefreshCw size={11} className="mr-1" />Atualizar
+                    <RefreshCw size={11} />Atualizar
                   </Button>
                 </div>
               </div>
@@ -335,7 +336,24 @@ export function TabMetadata({ result }: { result: ForensicResult }) {
             <>
               <Row label="Revisões (%%EOF)" value={pdfMeta.threats.incrementalUpdates || undefined} />
               <Row label="Arquivos anexos" value={pdfMeta.threats.embeddedFiles > 0 ? pdfMeta.threats.embeddedFiles : undefined} />
-              <Row label="Assinatura digital" value={pdfMeta.threats.hasSignature ? "Presente" : undefined} />
+              <Row
+                label="Assinatura digital"
+                value={
+                  pdfMeta.signatures && pdfMeta.signatures.count > 0
+                    ? `${pdfMeta.signatures.count} ${pdfMeta.signatures.count === 1 ? "assinatura" : "assinaturas"} (${
+                        pdfMeta.signatures.hasTampered
+                          ? "adulterada"
+                          : pdfMeta.signatures.hasInvalid
+                            ? "inválida"
+                            : pdfMeta.signatures.hasModifiedAfterLastSig
+                              ? "modificado após assinatura"
+                              : "íntegra"
+                      })`
+                    : pdfMeta.threats.hasSignature
+                      ? "Presente"
+                      : undefined
+                }
+              />
             </>
           )}
           <div className="flex items-center gap-1 py-2 border-b border-border/50">
@@ -343,7 +361,12 @@ export function TabMetadata({ result }: { result: ForensicResult }) {
             {pdfMeta.encrypted ? (
               <Badge variant="destructive" className="text-xs">Sim</Badge>
             ) : (
-              <Badge className="bg-green-600 text-white hover:bg-green-600 text-xs">Não</Badge>
+              <Badge
+                variant="outline"
+                className="border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 text-xs"
+              >
+                Não
+              </Badge>
             )}
           </div>
         </>
@@ -449,8 +472,9 @@ export function TabMetadata({ result }: { result: ForensicResult }) {
                         <span className="flex items-center gap-1.5">
                           {e.name}
                           {suspicious && (
-                            <Badge variant="destructive" className="text-[10px] px-1 py-0 shrink-0">
-                              ⚠ {suspicious.ratio === Infinity ? "∞" : `${Math.round(suspicious.ratio).toLocaleString("pt-BR")}:1`}
+                            <Badge variant="destructive" className="text-[10px] px-1 py-0 shrink-0 gap-0.5 tabular-nums">
+                              <Warning size={10} />
+                              {suspicious.ratio === Infinity ? "∞" : `${Math.round(suspicious.ratio).toLocaleString("pt-BR")}:1`}
                             </Badge>
                           )}
                         </span>

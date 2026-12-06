@@ -1,5 +1,7 @@
 "use client";
 
+import { useState } from "react";
+import { Check, DotOutline, ArrowRight, CaretDown, CaretRight } from "@phosphor-icons/react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
@@ -10,10 +12,13 @@ import { CorruptionBadge, ZipBombBadge, PrivacyBadge, FlagItem } from "./ui-prim
 export function TabForensic({
   result,
   onJumpToHex,
+  onOpenSignatures,
 }: {
   result: ForensicResult;
   onJumpToHex?: (offset: number) => void;
+  onOpenSignatures?: () => void;
 }) {
+  const [showInactiveFlags, setShowInactiveFlags] = useState(false);
   const {
     privacyScore = 0,
     flags = [],
@@ -25,6 +30,7 @@ export function TabForensic({
     pdfMeta,
   } = result;
   const activeFlags = flags.filter((f) => f.active);
+  const inactiveFlags = flags.filter((f) => !f.active);
   const pdfThreats = pdfMeta?.threats;
   const hasPdfThreatCard =
     pdfThreats &&
@@ -52,8 +58,12 @@ export function TabForensic({
           </div>
           <ul className="space-y-1">
             {corruption.details.map((d, i) => (
-              <li key={i} className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                <span className="mt-0.5 shrink-0">{corruption.status === "ok" ? "✓" : "•"}</span>
+              <li key={i} className="flex items-start gap-1.5 text-xs text-muted-foreground leading-relaxed">
+                {corruption.status === "ok" ? (
+                  <Check size={13} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                ) : (
+                  <DotOutline size={14} weight="fill" className="mt-0.5 shrink-0 text-muted-foreground/70" />
+                )}
                 <span>{d}</span>
               </li>
             ))}
@@ -85,8 +95,12 @@ export function TabForensic({
           </div>
           <ul className="space-y-1">
             {zipBomb.details.map((d, i) => (
-              <li key={i} className="flex items-start gap-1.5 text-xs text-muted-foreground">
-                <span className="mt-0.5 shrink-0">{zipBomb.severity === "ok" ? "✓" : "•"}</span>
+              <li key={i} className="flex items-start gap-1.5 text-xs text-muted-foreground leading-relaxed">
+                {zipBomb.severity === "ok" ? (
+                  <Check size={13} className="mt-0.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                ) : (
+                  <DotOutline size={14} weight="fill" className="mt-0.5 shrink-0 text-muted-foreground/70" />
+                )}
                 <span>{d}</span>
               </li>
             ))}
@@ -107,7 +121,14 @@ export function TabForensic({
           <span className="text-sm font-semibold block">Análise de Conteúdo Ativo (PDF)</span>
           <div className="flex flex-wrap gap-1.5">
             {pdfThreats.javascript && <Badge variant="destructive" className="text-[10px]">JavaScript embutido</Badge>}
-            {pdfThreats.openAction && <Badge className="bg-yellow-500 text-white hover:bg-yellow-500 text-[10px]">OpenAction / Auto-ação</Badge>}
+            {pdfThreats.openAction && (
+              <Badge
+                variant="outline"
+                className="border-amber-500/40 bg-amber-500/15 text-amber-800 dark:text-amber-300 text-[10px]"
+              >
+                OpenAction / Auto-ação
+              </Badge>
+            )}
             {pdfThreats.launch && <Badge variant="destructive" className="text-[10px]">Ação /Launch</Badge>}
             {pdfThreats.embeddedFiles > 0 && (
               <Badge variant="outline" className="text-[10px]">
@@ -120,11 +141,42 @@ export function TabForensic({
               </Badge>
             )}
             {pdfThreats.hasSignature && (
-              <Badge variant="outline" className="text-[10px] border-green-600/40 text-green-600">
-                Assinatura digital presente
+              <Badge
+                variant={
+                  pdfMeta?.signatures?.hasTampered || pdfMeta?.signatures?.hasInvalid
+                    ? "destructive"
+                    : "outline"
+                }
+                className={cn(
+                  "text-[10px]",
+                  !(pdfMeta?.signatures?.hasTampered || pdfMeta?.signatures?.hasInvalid) &&
+                    (pdfMeta?.signatures?.hasModifiedAfterLastSig
+                      ? "border-yellow-500/60 text-yellow-600 dark:text-yellow-400"
+                      : "border-green-600/40 text-green-600"),
+                )}
+              >
+                {pdfMeta?.signatures && pdfMeta.signatures.count > 0
+                  ? `${pdfMeta.signatures.count} ${pdfMeta.signatures.count === 1 ? "assinatura digital" : "assinaturas digitais"}${
+                      pdfMeta.signatures.hasTampered
+                        ? " (adulterada)"
+                        : pdfMeta.signatures.hasInvalid
+                          ? " (inválida)"
+                          : pdfMeta.signatures.hasModifiedAfterLastSig
+                            ? " (modificado após)"
+                            : " (íntegra)"
+                    }`
+                  : "Assinatura digital presente"}
               </Badge>
             )}
           </div>
+          {onOpenSignatures && pdfMeta?.signatures && pdfMeta.signatures.count > 0 && (
+            <div className="pt-0.5">
+              <Button size="sm" variant="outline" className="h-7 text-xs gap-1" onClick={onOpenSignatures}>
+                Inspecionar assinaturas digitais
+                <ArrowRight size={12} />
+              </Button>
+            </div>
+          )}
           {pdfThreats.uris.length > 0 && (
             <div className="pt-1">
               <p className="text-[11px] font-medium text-muted-foreground mb-1">
@@ -199,10 +251,11 @@ export function TabForensic({
                   <Button
                     size="sm"
                     variant="ghost"
-                    className="h-6 px-2 text-[11px]"
+                    className="h-6 px-2 text-[11px] gap-1"
                     onClick={() => onJumpToHex(r.offsetStart)}
                   >
-                    Ver no Hex →
+                    Ver no Hex
+                    <ArrowRight size={11} />
                   </Button>
                 )}
               </div>
@@ -242,15 +295,51 @@ export function TabForensic({
 
       <Separator />
 
-      <div>
-        <p className="text-sm font-medium mb-2">
-          Indicadores ativos: <span className="text-destructive">{activeFlags.length}</span> / {flags.length}
-        </p>
-        <div className="space-y-2">
-          {flags.map((flag) => (
-            <FlagItem key={flag.id} flag={flag} />
-          ))}
+      <div className="space-y-3">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-medium tabular-nums">
+            Indicadores ativos:{" "}
+            <span className={activeFlags.length > 0 ? "text-destructive" : "text-emerald-600 dark:text-emerald-400"}>
+              {activeFlags.length}
+            </span>{" "}
+            / {flags.length}
+          </p>
         </div>
+
+        {activeFlags.length > 0 ? (
+          <div className="space-y-2">
+            {activeFlags.map((flag) => (
+              <FlagItem key={flag.id} flag={flag} />
+            ))}
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground rounded-lg border border-emerald-500/30 bg-emerald-500/[0.04] px-3 py-2.5">
+            Nenhum indicador suspeito ativo nas {flags.length} verificações executadas.
+          </p>
+        )}
+
+        {inactiveFlags.length > 0 && (
+          <div className="pt-1">
+            <button
+              type="button"
+              aria-expanded={showInactiveFlags}
+              onClick={() => setShowInactiveFlags((v) => !v)}
+              className="inline-flex items-center gap-1.5 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors rounded py-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              {showInactiveFlags ? <CaretDown size={13} /> : <CaretRight size={13} />}
+              <span>
+                {showInactiveFlags ? "Ocultar" : "Mostrar"} verificações sem alertas ({inactiveFlags.length})
+              </span>
+            </button>
+            {showInactiveFlags && (
+              <div className="space-y-2 mt-2">
+                {inactiveFlags.map((flag) => (
+                  <FlagItem key={flag.id} flag={flag} />
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

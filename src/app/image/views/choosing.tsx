@@ -34,7 +34,7 @@ const ACTIONS: ActionDef[] = [
   { mode: "resize",       icon: <Scaling size={20} />,             title: "Redimensionar", desc: "Altere largura e altura",              maxFiles: 1 },
   { mode: "convert",      icon: <Repeat2 size={20} />,             title: "Converter",     desc: "Mude o formato dos arquivos",          minFiles: 1 },
   { mode: "mosaic",       icon: <SquaresFour size={20} />,         title: "Mosaico",       desc: "Monte colagens e grades de fotos",     minFiles: 2 },
-  { mode: "remove-bg",    icon: <SelectionBackground size={20} />, title: "Remover Fundo", desc: "IA — processado no dispositivo",       maxFiles: 1 },
+  { mode: "remove-bg",    icon: <SelectionBackground size={20} />, title: "Remover Fundo", desc: "IA — processado no dispositivo",       minFiles: 1 },
   { mode: "remove-color", icon: <Eraser size={20} />,              title: "Remover Cor",   desc: "Remove uma cor específica",            maxFiles: 1 },
   { mode: "vectorize",    icon: <PenTool size={20} />,             title: "Vetorizar",     desc: "Converta para SVG colorido ou P&B",    maxFiles: 1 },
   { mode: "palette",      icon: <PaletteIcon size={20} />,         title: "Paleta",        desc: "Extraia as cores dominantes",          maxFiles: 1 },
@@ -82,21 +82,22 @@ export function ChoosingView({
             )}
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium truncate">{files[0].name}</p>
-              <p className="text-xs text-muted-foreground">{fmt(files[0].size)}</p>
+              <p className="text-xs text-muted-foreground tabular-nums">{fmt(files[0].size)}</p>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
                 type="button"
                 onClick={() => addInputRef.current?.click()}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground border rounded-lg px-2.5 py-1.5 hover:border-foreground/40 transition-colors"
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground border rounded-lg px-2.5 py-1.5 hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
               >
                 <Plus size={13} /> Adicionar
               </button>
               <button
                 type="button"
+                aria-label="Remover imagem"
                 onClick={() => onRemoveFile(0)}
                 title="Remover imagem"
-                className="flex items-center justify-center h-7 w-7 text-muted-foreground hover:text-destructive border rounded-lg hover:border-destructive/40 transition-colors"
+                className="flex items-center justify-center h-7 w-7 text-muted-foreground hover:text-destructive border rounded-lg hover:border-destructive/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
               >
                 <Trash2 size={13} />
               </button>
@@ -106,28 +107,29 @@ export function ChoosingView({
           <>
             <div className="flex items-center justify-between gap-2">
               <div>
-                <p className="text-sm font-medium">{count} imagens selecionadas</p>
-                <p className="text-xs text-muted-foreground">Total: {fmt(totalSize)}</p>
+                <p className="text-sm font-medium tabular-nums">{count} imagens selecionadas</p>
+                <p className="text-xs text-muted-foreground tabular-nums">Total: {fmt(totalSize)}</p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
                 <button
                   type="button"
                   onClick={() => addInputRef.current?.click()}
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground border rounded-lg px-2.5 py-1.5 hover:border-foreground/40 transition-colors"
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground border rounded-lg px-2.5 py-1.5 hover:border-foreground/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                 >
                   <Plus size={13} /> Adicionar
                 </button>
                 <button
                   type="button"
+                  aria-label="Remover todas as imagens"
                   onClick={onClear}
                   title="Remover todas"
-                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive border rounded-lg px-2 py-1.5 hover:border-destructive/40 transition-colors"
+                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive border rounded-lg px-2 py-1.5 hover:border-destructive/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
                 >
                   <Trash2 size={13} />
                 </button>
               </div>
             </div>
-            <div className="flex gap-2 overflow-x-auto pb-0.5 pt-1">
+            <div className="flex gap-2.5 overflow-x-auto pt-2 pr-2 pb-1">
               {files.map((f, idx) => (
                 <div key={`${f.name}-${idx}`} className="relative group shrink-0">
                   {previews[idx] ? (
@@ -141,9 +143,10 @@ export function ChoosingView({
                   )}
                   <button
                     type="button"
+                    aria-label={`Remover ${f.name}`}
                     onClick={() => onRemoveFile(idx)}
                     title="Remover imagem"
-                    className="absolute -top-1.5 -right-1.5 size-4 rounded-full bg-zinc-900 text-white border border-white/20 flex items-center justify-center opacity-80 group-hover:opacity-100 hover:bg-destructive transition-all"
+                    className="absolute -top-1.5 -right-1.5 size-4 rounded-full bg-zinc-900 text-white border border-white/20 flex items-center justify-center opacity-85 group-hover:opacity-100 hover:bg-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-all"
                   >
                     <X size={10} />
                   </button>

@@ -65,6 +65,97 @@ export interface PdfThreatSummary {
   incrementalUpdates: number;
 }
 
+export interface PdfIcpBrasilInfo {
+  cpf?: string;
+  cnpj?: string;
+  birthDate?: string;
+  responsibleName?: string;
+  nis?: string;
+  rg?: string;
+  personType?: "PF" | "PJ";
+}
+
+export interface PdfSignatureCert {
+  isSigner: boolean;
+  isCa: boolean;
+  isSelfSigned: boolean;
+  subject: Record<string, string>;
+  subjectSummary: string;
+  issuer: Record<string, string>;
+  issuerSummary: string;
+  serialNumber: string;
+  notBefore?: string;
+  notAfter?: string;
+  expiredNow: boolean;
+  validAtSigningTime?: boolean;
+  publicKeyAlgo: string;
+  publicKeyBits?: number;
+  signatureAlgo: string;
+  sha256Fingerprint: string;
+  sha1Fingerprint: string;
+  icpBrasil?: PdfIcpBrasilInfo;
+  providerHint?: string;
+}
+
+export interface PdfSignatureTimestamp {
+  genTime?: string;
+  tsaName?: string;
+  hashAlgo?: string;
+  serialNumber?: string;
+  policyOid?: string;
+}
+
+export type PdfSignatureStatus =
+  | "valid"
+  | "valid_with_warnings"
+  | "tampered"
+  | "invalid"
+  | "unverifiable";
+
+export interface PdfSignatureInfo {
+  index: number;
+  kind: "signature" | "doc_timestamp";
+  offset: number;
+  contentsOffset: number;
+  contentsLength: number;
+  byteRange: [number, number, number, number];
+  coversWholeDocument: boolean;
+  bytesAfterSignature: number;
+  byteRangeValid: boolean;
+  byteRangeGapAnomaly: boolean;
+  filter?: string;
+  subFilter?: string;
+  docMdpPermission?: 1 | 2 | 3;
+  pdfName?: string;
+  pdfSigningTime?: string;
+  reason?: string;
+  location?: string;
+  contactInfo?: string;
+  cmsSigningTime?: string;
+  digestAlgo?: string;
+  signatureAlgo?: string;
+  weakDigestAlgo: boolean;
+  digestValid: boolean | null;
+  cryptoValid: boolean | null;
+  status: PdfSignatureStatus;
+  statusDetails: string[];
+  signerCert?: PdfSignatureCert;
+  certificates: PdfSignatureCert[];
+  timestamp?: PdfSignatureTimestamp;
+  parseError?: string;
+}
+
+export interface PdfSignatureAnalysis {
+  count: number;
+  signatures: PdfSignatureInfo[];
+  hasInvalid: boolean;
+  hasTampered: boolean;
+  hasModifiedAfterLastSig: boolean;
+  hasWeakAlgo: boolean;
+  hasSelfSigned: boolean;
+  hasExpiredCert: boolean;
+}
+
 export interface PdfMeta {
   title?: string;
   author?: string;
@@ -78,6 +169,7 @@ export interface PdfMeta {
   version?: string;
   encrypted?: boolean;
   threats?: PdfThreatSummary;
+  signatures?: PdfSignatureAnalysis;
 }
 
 export interface OfficeMeta {

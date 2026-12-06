@@ -91,9 +91,10 @@ export function MapView({ coordinate, onChange }: MapViewProps) {
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
           <Input
             value={query}
+            aria-label="Buscar endereço, cidade ou ponto"
             onChange={(e) => setQuery(e.target.value)}
             onBlur={() => setTimeout(() => setResults([]), 150)}
-            placeholder="Buscar endereço, cidade, ponto..."
+            placeholder="Buscar endereço, cidade, ponto…"
             className="pl-9"
           />
           {isSearching && (
@@ -104,8 +105,9 @@ export function MapView({ coordinate, onChange }: MapViewProps) {
               {results.map((result) => (
                 <button
                   key={result.place_id}
+                  type="button"
                   onClick={() => selectResult(result)}
-                  className="flex w-full items-start gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-accent active:bg-accent/80"
+                  className="flex w-full items-start gap-2 px-3 py-2 text-left text-sm transition-colors hover:bg-accent active:bg-accent/80 focus-visible:outline-none focus-visible:bg-accent"
                 >
                   <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
                   <span className="line-clamp-2">{result.display_name}</span>
@@ -135,8 +137,8 @@ export function MapView({ coordinate, onChange }: MapViewProps) {
       <div className="relative">
         <MapLoader coordinate={coordinate} onSelect={onChange} />
         {!coordinate && (
-          <div className="pointer-events-none absolute inset-x-0 bottom-3 z-[500] flex justify-center">
-            <span className="rounded-full border bg-background/90 px-3 py-1.5 text-xs text-muted-foreground shadow-sm backdrop-blur-sm">
+          <div className="pointer-events-none absolute inset-x-3 bottom-8 z-[500] flex justify-center">
+            <span className="rounded-full border bg-background/90 px-3 py-1.5 text-center text-xs text-muted-foreground shadow-sm backdrop-blur-sm">
               Clique no mapa ou busque um endereço para começar
             </span>
           </div>

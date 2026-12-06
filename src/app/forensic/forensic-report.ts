@@ -89,6 +89,27 @@ export function generateMarkdownReport(result: ForensicResult): string {
     if (pdfMeta.threats) {
       lines.push(`- **Conteúdo ativo:** JS=${pdfMeta.threats.javascript ? "Sim" : "Não"}, OpenAction=${pdfMeta.threats.openAction ? "Sim" : "Não"}, Launch=${pdfMeta.threats.launch ? "Sim" : "Não"}, Anexos=${pdfMeta.threats.embeddedFiles}, Revisões(%%EOF)=${pdfMeta.threats.incrementalUpdates}`);
     }
+    if (pdfMeta.signatures && pdfMeta.signatures.count > 0) {
+      lines.push(`\n### Assinaturas Digitais PDF (${pdfMeta.signatures.count})`);
+      for (const sig of pdfMeta.signatures.signatures) {
+        const who = sig.signerCert?.subject.CN ?? sig.pdfName ?? "Signatário desconhecido";
+        const kindLabel = sig.kind === "doc_timestamp" ? "Carimbo de Tempo (DocTimeStamp)" : "Assinatura Digital";
+        lines.push(`- **#${sig.index} — ${kindLabel} (${who})**`);
+        lines.push(`  - Status: \`${sig.status}\` · Digest: ${sig.digestValid === true ? "OK" : sig.digestValid === false ? "FALHOU" : "N/A"} · Criptografia: ${sig.cryptoValid === true ? "OK" : sig.cryptoValid === false ? "FALHOU" : "N/A"}`);
+        if (sig.subFilter) lines.push(`  - SubFilter: \`${sig.subFilter}\`${sig.digestAlgo ? ` · Hash: ${sig.digestAlgo}` : ""}${sig.signatureAlgo ? ` · Algoritmo: ${sig.signatureAlgo}` : ""}`);
+        lines.push(`  - ByteRange: \`[${sig.byteRange.join(", ")}]\` (${sig.coversWholeDocument ? "cobre 100% do arquivo" : `${sig.bytesAfterSignature} bytes após assinatura`})`);
+        if (sig.signerCert) {
+          lines.push(`  - Emissor: ${sig.signerCert.issuerSummary}`);
+          lines.push(`  - Validade do certificado: ${sig.signerCert.notBefore ?? "?"} → ${sig.signerCert.notAfter ?? "?"}`);
+          lines.push(`  - SHA-256 do certificado: \`${sig.signerCert.sha256Fingerprint}\``);
+          if (sig.signerCert.icpBrasil?.cpf) lines.push(`  - ICP-Brasil CPF: ${sig.signerCert.icpBrasil.cpf}`);
+          if (sig.signerCert.icpBrasil?.cnpj) lines.push(`  - ICP-Brasil CNPJ: ${sig.signerCert.icpBrasil.cnpj}`);
+        }
+        if (sig.timestamp?.genTime) lines.push(`  - Carimbo TSA: ${sig.timestamp.genTime}${sig.timestamp.tsaName ? ` (${sig.timestamp.tsaName})` : ""}`);
+        if (sig.reason) lines.push(`  - Motivo: ${sig.reason}`);
+        if (sig.location) lines.push(`  - Local: ${sig.location}`);
+      }
+    }
   }
 
   if (officeMeta && Object.values(officeMeta).some((v) => v !== undefined)) {
@@ -213,7 +234,38 @@ export function generateHtmlReport(result: ForensicResult): string {
 
   ${
     pdfMeta
-      ? `<h2>PDF</h2><table>${row("Título", pdfMeta.title)}${row("Autor", pdfMeta.author)}${row("Criador", pdfMeta.creator)}${row("Produtor", pdfMeta.producer)}${row("Páginas", pdfMeta.pageCount)}${row("Versão", pdfMeta.version)}${pdfMeta.threats ? row("Revisões (%%EOF)", pdfMeta.threats.incrementalUpdates) : ""}</table>`
+      ? `<h2>PDF</h2><table>${row("Título", pdfMeta.title)}${row("Autor", pdfMeta.author)}${row("Criador", pdfMeta.creator)}${row("Produtor", pdfMeta.producer)}${row("Páginas", pdfMeta.pageCount)}${row("Versão", pdfMeta.version)}${pdfMeta.threats ? row("Revisões (%%EOF)", pdfMeta.threats.incrementalUpdates) : ""}${pdfMeta.signatures ? row("Assinaturas digitais", pdfMeta.signatures.count) : ""}</table>`
+      : ""
+  }
+
+  ${
+    pdfMeta?.signatures && pdfMeta.signatures.count > 0
+      ? `<h2>Assinaturas Digitais PDF (${pdfMeta.signatures.count})</h2>${pdfMeta.signatures.signatures
+          .map((sig) => {
+            const badgeClass =
+              sig.status === "valid"
+                ? "ok"
+                : sig.status === "valid_with_warnings"
+                  ? "warning"
+                  : sig.status === "tampered" || sig.status === "invalid"
+                    ? "danger"
+                    : "info";
+            const who = sig.signerCert?.subject.CN ?? sig.pdfName ?? "Signatário desconhecido";
+            return `<table>
+              <tr><th>Assinatura #${sig.index}</th><td><strong>${escHtml(who)}</strong> <span class="badge ${badgeClass}">${escHtml(sig.status)}</span></td></tr>
+              ${row("SubFilter / Hash", [sig.subFilter, sig.digestAlgo, sig.signatureAlgo].filter(Boolean).join(" · "))}
+              ${row("ByteRange", `[${sig.byteRange.join(", ")}] — ${sig.coversWholeDocument ? "cobre 100% do arquivo" : `${sig.bytesAfterSignature} bytes após assinatura`}`)}
+              ${row("Emissor", sig.signerCert?.issuerSummary)}
+              ${row("Validade cert.", sig.signerCert ? `${sig.signerCert.notBefore ?? "?"} → ${sig.signerCert.notAfter ?? "?"}` : undefined)}
+              ${sig.signerCert ? `<tr><th>SHA-256 Cert.</th><td class="mono">${escHtml(sig.signerCert.sha256Fingerprint)}</td></tr>` : ""}
+              ${row("ICP-Brasil CPF", sig.signerCert?.icpBrasil?.cpf)}
+              ${row("ICP-Brasil CNPJ", sig.signerCert?.icpBrasil?.cnpj)}
+              ${row("Carimbo TSA", sig.timestamp?.genTime ? `${sig.timestamp.genTime}${sig.timestamp.tsaName ? ` (${sig.timestamp.tsaName})` : ""}` : undefined)}
+              ${row("Motivo", sig.reason)}
+              ${row("Local", sig.location)}
+            </table>`;
+          })
+          .join("")}`
       : ""
   }
 

@@ -1,4 +1,5 @@
 import type { PdfMeta, PdfThreatSummary } from "./forensic-types";
+import { analyzePdfSignatures } from "./forensic-pdf-sig";
 
 async function getPdfjs() {
   const pdfjs = await import("pdfjs-dist");
@@ -65,18 +66,23 @@ export async function extractPdfMeta(file: File): Promise<PdfMeta> {
   const versionMatch = header.match(/%PDF-(\d+\.\d+)/);
   const version = versionMatch ? versionMatch[1] : undefined;
 
-  // Inspect raw PDF structure for encryption & active content/threats
-  const text = new TextDecoder("latin1").decode(new Uint8Array(bytes));
+  // Inspect raw PDF structure for encryption, active content/threats & digital signatures
+  const u8 = new Uint8Array(bytes);
+  const text = new TextDecoder("latin1").decode(u8);
   encrypted = text.includes("/Encrypt");
   const threats = scanPdfThreats(text);
+  const signatures = await analyzePdfSignatures(u8, text).catch(() => undefined);
+  if (signatures && signatures.count > 0) {
+    threats.hasSignature = true;
+  }
 
   try {
-    const docTask = pdfjs.getDocument({ data: new Uint8Array(bytes) });
+    const docTask = pdfjs.getDocument({ data: u8 });
     doc = await docTask.promise;
   } catch (err) {
     const msg = err instanceof Error ? err.message : String(err);
     if (msg.toLowerCase().includes("password")) {
-      return { encrypted: true, version, threats };
+      return { encrypted: true, version, threats, signatures };
     }
     throw err;
   }
@@ -98,5 +104,6 @@ export async function extractPdfMeta(file: File): Promise<PdfMeta> {
     version,
     encrypted,
     threats,
+    signatures,
   };
 }

@@ -324,7 +324,10 @@ function CellValue({ value, differ }: { value?: string; differ: boolean }) {
 function MatchBadge({ differ }: { differ: boolean }) {
   if (!differ)
     return (
-      <Badge variant="outline" className="text-[10px] px-1.5 py-0 bg-green-600/10 text-green-600 border-green-600/30">
+      <Badge
+        variant="outline"
+        className="text-[10px] px-1.5 py-0 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/35"
+      >
         igual
       </Badge>
     );
@@ -345,13 +348,18 @@ export function CompareView({ a, b }: { a: ForensicResult; b: ForensicResult }) 
     <div className="space-y-4">
       {/* Summary */}
       <div className="flex items-center gap-3 flex-wrap">
-        <div className="text-sm">
+        <div className="text-sm tabular-nums">
           <span className="font-medium">{diffFields}</span>
           <span className="text-muted-foreground"> campo{diffFields !== 1 ? "s" : ""} diferentes</span>
           <span className="text-muted-foreground"> de {totalFields}</span>
         </div>
         {diffFields === 0 ? (
-          <Badge className="bg-green-600 text-white hover:bg-green-600">Arquivos idênticos nos metadados</Badge>
+          <Badge
+            variant="outline"
+            className="border-emerald-500/40 bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+          >
+            Arquivos idênticos nos metadados
+          </Badge>
         ) : (
           <Badge variant="destructive">Diferenças detectadas</Badge>
         )}
@@ -361,8 +369,8 @@ export function CompareView({ a, b }: { a: ForensicResult; b: ForensicResult }) 
 
       <Separator />
 
-      {/* Column headers */}
-      <div className="grid grid-cols-[1fr_1fr_1fr_auto] gap-x-3 px-1 text-xs font-semibold text-muted-foreground">
+      {/* Column headers (desktop) */}
+      <div className="hidden sm:grid grid-cols-[1fr_1fr_1fr_auto] gap-x-3 px-1 text-xs font-semibold text-muted-foreground">
         <span>Campo</span>
         <span className="truncate" title={a.basic?.name}>{a.basic?.name ?? "Arquivo A"}</span>
         <span className="truncate" title={b.basic?.name}>{b.basic?.name ?? "Arquivo B"}</span>
@@ -371,25 +379,38 @@ export function CompareView({ a, b }: { a: ForensicResult; b: ForensicResult }) 
 
       {groups.map((group) => (
         <div key={group.label}>
-          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1 mt-3">
+          <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide mb-1.5 mt-4 first:mt-0">
             {group.label}
           </p>
-          <div className="rounded-md border overflow-hidden">
+          <div className="rounded-md border overflow-hidden divide-y divide-border/50">
             {group.fields.map((field, idx) => {
               const differ = field.a !== field.b;
               return (
                 <div
                   key={field.key}
                   className={cn(
-                    "grid grid-cols-[1fr_1fr_1fr_auto] gap-x-3 px-3 py-2 text-xs items-start",
-                    idx % 2 === 0 ? "bg-background" : "bg-muted/30",
+                    "grid grid-cols-1 sm:grid-cols-[1fr_1fr_1fr_auto] gap-y-1.5 sm:gap-x-3 px-3 py-2.5 text-xs items-start",
+                    idx % 2 === 0 ? "bg-background" : "bg-muted/20",
                     differ && "bg-destructive/5",
                   )}
                 >
-                  <span className="text-muted-foreground font-medium pt-0.5">{field.key}</span>
-                  <CellValue value={field.a} differ={differ} />
-                  <CellValue value={field.b} differ={differ} />
-                  <MatchBadge differ={differ} />
+                  <div className="flex items-center justify-between gap-2 sm:block">
+                    <span className="text-muted-foreground font-medium pt-0.5">{field.key}</span>
+                    <span className="sm:hidden">
+                      <MatchBadge differ={differ} />
+                    </span>
+                  </div>
+                  <div className="flex items-start gap-1.5 sm:block">
+                    <span className="sm:hidden text-[10px] font-semibold text-muted-foreground shrink-0 pt-0.5">A:</span>
+                    <CellValue value={field.a} differ={differ} />
+                  </div>
+                  <div className="flex items-start gap-1.5 sm:block">
+                    <span className="sm:hidden text-[10px] font-semibold text-muted-foreground shrink-0 pt-0.5">B:</span>
+                    <CellValue value={field.b} differ={differ} />
+                  </div>
+                  <div className="hidden sm:block">
+                    <MatchBadge differ={differ} />
+                  </div>
                 </div>
               );
             })}

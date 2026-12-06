@@ -141,16 +141,17 @@ export default function EmojiSearch() {
   const remaining = filtered.length - shown.length;
 
   return (
-    <div className="min-h-screen flex flex-col items-center px-4 py-6 pb-20 gap-5">
+    <div className="min-h-screen flex flex-col items-center px-4 py-6 pb-28 gap-5">
       {/* Sticky header: search + categories */}
-      <div className="w-full max-w-3xl sticky top-3 z-20 flex flex-col gap-2.5 backdrop-blur-md bg-background/80 rounded-2xl p-3 border border-border/60 shadow-sm">
+      <div className="w-full max-w-3xl sticky top-3 z-20 flex flex-col gap-2.5 backdrop-blur-md bg-background/85 rounded-2xl p-3 border border-border/60 shadow-sm">
         <div className="relative flex items-center">
           <Search className="absolute left-3 size-4 text-muted-foreground pointer-events-none" />
           <Input
             ref={inputRef}
             type="text"
-            placeholder="Pesquisar emoji em português ou inglês… (ex: fogo, coração, cafe)"
-            className="pl-9 pr-20 h-10 rounded-xl bg-muted/40 border-border/50 focus-visible:ring-1"
+            aria-label="Pesquisar emoji"
+            placeholder="Pesquisar emoji (ex: fogo, coração, cafe)…"
+            className="pl-9 pr-10 sm:pr-12 h-10 rounded-xl bg-muted/40 border-border/50 focus-visible:ring-2 focus-visible:ring-ring"
             autoFocus
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
@@ -166,9 +167,10 @@ export default function EmojiSearch() {
             {searchTerm ? (
               <button
                 type="button"
+                aria-label="Limpar busca"
                 onClick={clearSearch}
                 title="Limpar busca (Esc)"
-                className="p-1 text-muted-foreground hover:text-foreground transition-colors"
+                className="p-1 rounded-md text-muted-foreground hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
               >
                 <X className="size-4" />
               </button>
@@ -180,27 +182,31 @@ export default function EmojiSearch() {
           </div>
         </div>
 
-        {/* Category pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto pb-0.5 no-scrollbar">
-          {CATEGORIES.map((cat) => {
-            const active = activeGroup === cat.id;
-            return (
-              <button
-                key={String(cat.id)}
-                type="button"
-                onClick={() => setActiveGroup(cat.id)}
-                className={cn(
-                  "flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors border",
-                  active
-                    ? "bg-primary text-primary-foreground border-primary"
-                    : "bg-background/60 text-muted-foreground border-border/60 hover:text-foreground hover:border-foreground/30",
-                )}
-              >
-                <span className="text-sm leading-none">{cat.icon}</span>
-                <span>{cat.label}</span>
-              </button>
-            );
-          })}
+        {/* Category pills: scroll horizontally on mobile with fade mask, wrap cleanly on sm+ */}
+        <div className="relative">
+          <div className="flex items-center gap-1.5 overflow-x-auto sm:flex-wrap sm:overflow-visible pb-0.5 no-scrollbar pr-6 sm:pr-0">
+            {CATEGORIES.map((cat) => {
+              const active = activeGroup === cat.id;
+              return (
+                <button
+                  key={String(cat.id)}
+                  type="button"
+                  aria-pressed={active}
+                  onClick={() => setActiveGroup(cat.id)}
+                  className={cn(
+                    "flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-medium whitespace-nowrap transition-colors border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                    active
+                      ? "bg-primary text-primary-foreground border-primary"
+                      : "bg-background/60 text-muted-foreground border-border/60 hover:text-foreground hover:border-foreground/30",
+                  )}
+                >
+                  <span className="text-sm leading-none" aria-hidden="true">{cat.icon}</span>
+                  <span>{cat.label}</span>
+                </button>
+              );
+            })}
+          </div>
+          <div className="pointer-events-none sm:hidden absolute inset-y-0 right-0 w-8 bg-gradient-to-l from-background/95 to-transparent" />
         </div>
       </div>
 
@@ -214,7 +220,7 @@ export default function EmojiSearch() {
             <button
               type="button"
               onClick={() => setRecent([])}
-              className="text-[11px] text-muted-foreground hover:text-destructive flex items-center gap-1 transition-colors"
+              className="text-[11px] text-muted-foreground hover:text-destructive flex items-center gap-1 rounded px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring transition-colors"
             >
               <Trash2 size={11} /> Limpar
             </button>
@@ -224,12 +230,13 @@ export default function EmojiSearch() {
               <button
                 key={`recent-${item.name}`}
                 type="button"
+                aria-label={displayLabel(item)}
                 onClick={() => copyEmoji(item)}
                 onMouseEnter={() => setHovered(item)}
                 onFocus={() => setHovered(item)}
                 title={displayLabel(item)}
                 className={cn(
-                  "size-10 rounded-lg flex items-center justify-center text-2xl transition-all active:scale-90",
+                  "size-10 rounded-lg flex items-center justify-center text-2xl transition-all active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                   copied === item.emoji ? "bg-primary/15 ring-1 ring-primary" : "hover:bg-muted",
                 )}
               >
@@ -241,7 +248,7 @@ export default function EmojiSearch() {
       )}
 
       {/* Results count */}
-      <div className="w-full max-w-3xl flex items-center justify-between px-1 text-xs text-muted-foreground">
+      <div className="w-full max-w-3xl flex items-center justify-between px-1 text-xs text-muted-foreground tabular-nums">
         <span>
           {filtered.length.toLocaleString("pt-BR")}{" "}
           {filtered.length === 1 ? "emoji" : "emojis"}
@@ -264,12 +271,13 @@ export default function EmojiSearch() {
                 <button
                   key={item.name}
                   type="button"
+                  aria-label={displayLabel(item)}
                   onClick={() => copyEmoji(item)}
                   onMouseEnter={() => setHovered(item)}
                   onFocus={() => setHovered(item)}
                   title={displayLabel(item)}
                   className={cn(
-                    "group relative aspect-square flex flex-col items-center justify-center rounded-xl transition-all active:scale-90 border border-transparent",
+                    "group relative aspect-square flex flex-col items-center justify-center rounded-xl transition-all active:scale-90 border border-transparent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     isCopied
                       ? "bg-primary/15 border-primary/50 scale-95"
                       : "hover:bg-muted hover:border-border/60",
@@ -308,10 +316,10 @@ export default function EmojiSearch() {
         </div>
       )}
 
-      {/* Floating bottom inspector bar */}
+      {/* Floating bottom inspector bar — elevated on mobile to clear the global nav pill */}
       {hovered && (
-        <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-20 w-[calc(100%-2rem)] max-w-md rounded-2xl border bg-background/95 backdrop-blur-md px-4 py-2.5 shadow-lg flex items-center gap-3 pointer-events-none">
-          <span className="text-3xl leading-none shrink-0">{hovered.emoji}</span>
+        <div className="fixed bottom-20 sm:bottom-4 left-1/2 -translate-x-1/2 z-20 w-[calc(100%-2rem)] max-w-sm rounded-2xl border bg-background/95 backdrop-blur-md px-4 py-2.5 shadow-lg flex items-center gap-3 pointer-events-none">
+          <span className="text-3xl leading-none shrink-0" aria-hidden="true">{hovered.emoji}</span>
           <div className="min-w-0 flex-1">
             <p className="text-sm font-medium truncate">{displayLabel(hovered)}</p>
             {hovered.keywords && hovered.keywords.length > 0 && (
@@ -320,7 +328,7 @@ export default function EmojiSearch() {
               </p>
             )}
           </div>
-          <span className="text-[10px] font-mono text-muted-foreground shrink-0 hidden sm:inline">
+          <span className="text-[10px] font-mono tabular-nums text-muted-foreground shrink-0 hidden sm:inline">
             {toCodepoints(hovered.emoji)}
           </span>
         </div>

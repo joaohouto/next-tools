@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
-import { MagnifyingGlass as Search } from "@phosphor-icons/react";
+import { MagnifyingGlass as Search, CaretLeft, CaretRight } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -134,15 +134,23 @@ export function TabHex({
           <div className="flex rounded-md border overflow-hidden h-8 shrink-0">
             <button
               type="button"
+              aria-pressed={searchMode === "ascii"}
               onClick={() => setSearchMode("ascii")}
-              className={cn("px-2 text-[11px] font-medium", searchMode === "ascii" ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground")}
+              className={cn(
+                "px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                searchMode === "ascii" ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground",
+              )}
             >
               ASCII
             </button>
             <button
               type="button"
+              aria-pressed={searchMode === "hex"}
               onClick={() => setSearchMode("hex")}
-              className={cn("px-2 text-[11px] font-medium", searchMode === "hex" ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground")}
+              className={cn(
+                "px-2.5 text-[11px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+                searchMode === "hex" ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground hover:text-foreground",
+              )}
             >
               HEX
             </button>
@@ -155,7 +163,7 @@ export function TabHex({
             className="h-8 text-xs font-mono"
           />
           <Button size="sm" variant="outline" className="h-8 text-xs shrink-0" onClick={() => handleSearch(false)}>
-            <Search size={13} className="mr-1" />Buscar
+            <Search size={13} />Buscar
           </Button>
           {highlightOffset !== null && searchInput.trim() && (
             <Button size="sm" variant="ghost" className="h-8 text-xs shrink-0" onClick={() => handleSearch(true)}>
@@ -236,15 +244,17 @@ export function TabHex({
 
       {/* Pagination */}
       {totalPages > 1 && (
-        <div className="flex items-center justify-between text-xs text-muted-foreground">
-          <Button size="sm" variant="ghost" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
-            ← Anterior
+        <div className="flex items-center justify-between text-xs text-muted-foreground tabular-nums">
+          <Button size="sm" variant="ghost" className="gap-1" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+            <CaretLeft size={13} />
+            Anterior
           </Button>
           <span>
             Página {page + 1} / {totalPages.toLocaleString("pt-BR")} (0x{(page * BYTES_PER_PAGE).toString(16).toUpperCase()})
           </span>
-          <Button size="sm" variant="ghost" disabled={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)}>
-            Próxima →
+          <Button size="sm" variant="ghost" className="gap-1" disabled={page >= totalPages - 1} onClick={() => setPage((p) => p + 1)}>
+            Próxima
+            <CaretRight size={13} />
           </Button>
         </div>
       )}

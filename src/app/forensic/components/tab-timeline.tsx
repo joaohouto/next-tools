@@ -30,6 +30,20 @@ export function buildTimeline(result: ForensicResult): TimelineEntry[] {
   push("Data de modificação (EXIF)", "exif", "modified", result.exif?.dateTime);
   push("Criação do PDF", "metadata", "created", result.pdfMeta?.creationDate);
   push("Modificação do PDF", "metadata", "modified", result.pdfMeta?.modDate);
+  if (result.pdfMeta?.signatures?.signatures) {
+    for (const sig of result.pdfMeta.signatures.signatures) {
+      const who = sig.signerCert?.subject.CN ?? sig.pdfName ?? `#${sig.index}`;
+      const prefix = sig.kind === "doc_timestamp" ? `Carimbo de tempo #${sig.index}` : `Assinatura #${sig.index} (${who})`;
+      if (sig.cmsSigningTime) {
+        push(`${prefix} — CMS`, "metadata", "other", sig.cmsSigningTime);
+      } else if (sig.pdfSigningTime) {
+        push(`${prefix} — PDF /M`, "metadata", "other", sig.pdfSigningTime);
+      }
+      if (sig.timestamp?.genTime) {
+        push(`${prefix} — Carimbo TSA`, "metadata", "other", sig.timestamp.genTime);
+      }
+    }
+  }
   push("Criação do documento", "metadata", "created", result.officeMeta?.created);
   push("Modificação do documento", "metadata", "modified", result.officeMeta?.modified);
   push("Criação da mídia (MP4/MOV)", "metadata", "created", result.mediaMeta?.creationDate);
@@ -107,13 +121,15 @@ export function TabTimeline({ result }: { result: ForensicResult }) {
 
       {/* Anomalies */}
       {anomalies.length > 0 && (
-        <div className="rounded-lg border border-yellow-500/60 bg-yellow-500/5 p-3 space-y-1">
-          <p className="text-xs font-semibold flex items-center gap-1.5 text-yellow-600 dark:text-yellow-400">
+        <div className="rounded-lg border border-amber-500/50 bg-amber-500/[0.04] p-3 space-y-1">
+          <p className="text-xs font-semibold flex items-center gap-1.5 text-amber-800 dark:text-amber-300">
             <AlertTriangle size={14} />Anomalias temporais detectadas
           </p>
-          {anomalies.map((a, i) => (
-            <p key={i} className="text-xs text-muted-foreground">• {a}</p>
-          ))}
+          <ul className="space-y-1 pl-4 list-disc text-xs text-muted-foreground">
+            {anomalies.map((a, i) => (
+              <li key={i}>{a}</li>
+            ))}
+          </ul>
         </div>
       )}
 
@@ -132,7 +148,7 @@ export function TabTimeline({ result }: { result: ForensicResult }) {
             />
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium leading-none">{entry.label}</p>
-              <p className={cn("text-xs mt-1 font-mono", SOURCE_TEXT[entry.source])}>
+              <p className={cn("text-xs mt-1 font-mono tabular-nums", SOURCE_TEXT[entry.source])}>
                 {entry.date.toLocaleString("pt-BR")}
               </p>
             </div>

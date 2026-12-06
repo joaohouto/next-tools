@@ -7,6 +7,7 @@ export type EditTool =
   | "arrow"
   | "line"
   | "text"
+  | "step"
   | "pixelate"
   | "crop";
 
@@ -79,11 +80,22 @@ export interface PixelateAnnotation {
   blockSize: number;
 }
 
+export interface StepAnnotation {
+  id: string;
+  type: "step";
+  x: number;
+  y: number;
+  number: number;
+  radius: number;
+  color: string;
+}
+
 export type Annotation =
   | StrokeAnnotation
   | ShapeAnnotation
   | LineAnnotation
   | TextAnnotation
+  | StepAnnotation
   | PixelateAnnotation;
 
 export interface EditorSnapshot {

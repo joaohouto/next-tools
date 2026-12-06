@@ -49,10 +49,10 @@ export function TabLocation({ result }: { result: ForensicResult }) {
         {gps.altitude !== undefined && <Row label="Altitude" value={`${gps.altitude.toFixed(1)}m`} />}
         <div className="flex gap-2 mt-4 flex-wrap">
           <Button size="sm" variant="outline" onClick={() => window.open(gmaps, "_blank")}>
-            <ExternalLink size={13} className="mr-1.5" />Google Maps
+            <ExternalLink size={13} />Google Maps
           </Button>
           <Button size="sm" variant="outline" onClick={() => window.open(osm, "_blank")}>
-            <ExternalLink size={13} className="mr-1.5" />OpenStreetMap
+            <ExternalLink size={13} />OpenStreetMap
           </Button>
           <Button
             size="sm"
@@ -62,7 +62,7 @@ export function TabLocation({ result }: { result: ForensicResult }) {
               toast.success("Coordenadas copiadas!");
             }}
           >
-            <Copy size={13} className="mr-1.5" />Copiar coordenadas
+            <Copy size={13} />Copiar coordenadas
           </Button>
         </div>
       </div>

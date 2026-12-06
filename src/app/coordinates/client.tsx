@@ -13,8 +13,8 @@ export default function CoordenadasClient() {
   const [coordinate, setCoordinate] = useState<Coordinate | null>(null);
 
   return (
-    <div className="min-h-screen p-6 flex items-center justify-center isolate">
-      <div className="w-full max-w-2xl pt-4 flex flex-col gap-6">
+    <div className="min-h-screen px-4 sm:px-6 pt-6 pb-24 flex items-center justify-center isolate">
+      <div className="w-full max-w-2xl flex flex-col gap-6">
         <Tabs defaultValue="location" className="w-full">
           <TabsList className="grid w-full grid-cols-2">
             <TabsTrigger value="location">Localização</TabsTrigger>
