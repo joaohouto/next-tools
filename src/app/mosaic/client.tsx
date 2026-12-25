@@ -11,6 +11,7 @@ import { toast } from "sonner";
 import FileDropzone from "@/components/file-dropzone";
 import { Spinner } from "@/components/spinner";
 import { Button } from "@/components/ui/button";
+import { getClipboardFiles } from "@/lib/clipboard-files";
 import { copyImage, exportAsImage } from "@/lib/export-image";
 import {
   computeJustifiedLayout,
@@ -168,25 +169,24 @@ export default function Client({
     return getExportDimensions(config);
   }, [config, smartLayout]);
 
+  const embedded = !!onBack;
+
   // Paste-to-add stays live once the editor replaces the upload gate: FileDropzone's
   // own paste listener only exists while it's mounted, i.e. before MIN_PHOTOS is reached.
+  // When embedded inside ImageTool, ImageTool handles paste globally and feeds `initialFiles`.
   useEffect(() => {
-    if (photos.length < MIN_PHOTOS) return;
+    if (embedded || photos.length < MIN_PHOTOS) return;
     const handlePaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      const files: File[] = [];
-      for (const item of Array.from(items)) {
-        if (item.kind === "file") {
-          const file = item.getAsFile();
-          if (file) files.push(file);
-        }
+      if (e.defaultPrevented) return;
+      const files = getClipboardFiles(e, (f) => f.type.startsWith("image/"));
+      if (files.length > 0) {
+        e.preventDefault();
+        addPhotos(files);
       }
-      if (files.length > 0) addPhotos(files);
     };
     window.addEventListener("paste", handlePaste);
     return () => window.removeEventListener("paste", handlePaste);
-  }, [photos.length, addPhotos]);
+  }, [embedded, photos.length, addPhotos]);
 
   const handleCopy = async () => {
     setBusy("copy");
@@ -215,8 +215,6 @@ export default function Client({
 
   const hasEnoughPhotos = photos.length >= MIN_PHOTOS;
   const template = activeTemplate ?? generateTemplate("grid", photos.length);
-
-  const embedded = !!onBack;
 
   return (
     <div
@@ -303,6 +301,7 @@ export default function Client({
                 onUpload={addPhotos}
                 accept="image/*"
                 multiple
+                listenPaste={!embedded}
                 icon={
                   <LayoutGrid size={22} className="text-muted-foreground" />
                 }

@@ -16,6 +16,7 @@ import {
   LockSimple,
 } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { getClipboardFiles } from "@/lib/clipboard-files";
 import { cn } from "@/lib/utils";
 
 import { type Mode, type MergeItem, type ChainSource } from "./types";
@@ -40,20 +41,6 @@ function DropZone({
 }) {
   const [over, setOver] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
-  const onFilesRef = useRef(onFiles);
-  onFilesRef.current = onFiles;
-
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const files = Array.from(e.clipboardData?.items ?? [])
-        .filter((i) => i.kind === "file")
-        .map((i) => i.getAsFile())
-        .filter((f): f is File => f !== null && (isPdf(f) || isImage(f)));
-      if (files.length) onFilesRef.current(files);
-    };
-    window.addEventListener("paste", onPaste);
-    return () => window.removeEventListener("paste", onPaste);
-  }, []);
 
   const handle = (list: FileList | null) => {
     const files = Array.from(list ?? []).filter((f) => isPdf(f) || isImage(f));
@@ -430,14 +417,11 @@ export default function PdfTool() {
     [handleInitialDrop, toMergeItems, loadCovers],
   );
 
-  // Global Ctrl+V paste while inside choosing or any open tool
+  // Global Ctrl+V paste across idle, choosing, and all open tools
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      if (modeRef.current === "idle") return;
-      const pasted = Array.from(e.clipboardData?.items ?? [])
-        .filter((i) => i.kind === "file")
-        .map((i) => i.getAsFile())
-        .filter((f): f is File => f !== null && (isPdf(f) || isImage(f)));
+      if (e.defaultPrevented) return;
+      const pasted = getClipboardFiles(e, (f) => isPdf(f) || isImage(f));
       if (!pasted.length) return;
       e.preventDefault();
       handleIncomingInActiveMode(pasted);

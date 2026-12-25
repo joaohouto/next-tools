@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, useEffect } from "react";
+import { useRef, useState } from "react";
 import { ArrowLeft, Images, Image as ImageIcon, Plus } from "@phosphor-icons/react";
 import { cn } from "@/lib/utils";
 import { CHECKERBOARD } from "./types";
@@ -20,23 +20,6 @@ export function ImageDropZone({
 }) {
   const [over, setOver] = useState(false);
   const ref = useRef<HTMLInputElement>(null);
-  const onFilesRef = useRef(onFiles);
-  onFilesRef.current = onFiles;
-
-  useEffect(() => {
-    const onPaste = (e: ClipboardEvent) => {
-      const imgs: File[] = [];
-      for (const item of Array.from(e.clipboardData?.items ?? [])) {
-        if (item.kind === "file" && item.type.startsWith("image/")) {
-          const f = item.getAsFile();
-          if (f) imgs.push(f);
-        }
-      }
-      if (imgs.length) onFilesRef.current(imgs);
-    };
-    window.addEventListener("paste", onPaste);
-    return () => window.removeEventListener("paste", onPaste);
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const handle = (list: FileList | null) => {
     const files = Array.from(list ?? []).filter((f) => f.type.startsWith("image/"));

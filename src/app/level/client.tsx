@@ -29,7 +29,7 @@ export default function LevelPage() {
   }, []);
 
   return (
-    <main className="relative h-dvh w-full overflow-hidden select-none touch-none bg-[#07080A] text-white flex flex-col items-center justify-between">
+    <main className="relative h-dvh w-full overflow-hidden select-none touch-none bg-zinc-50 dark:bg-[#07080A] text-zinc-950 dark:text-white flex flex-col items-center justify-between transition-colors duration-300">
       <LevelDisplay />
     </main>
   );

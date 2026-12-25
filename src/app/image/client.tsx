@@ -3,6 +3,7 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Images, LockSimple, Plus } from "@phosphor-icons/react";
 import { toast } from "sonner";
+import { getClipboardFiles } from "@/lib/clipboard-files";
 import { cn } from "@/lib/utils";
 import { type ImageMode } from "./types";
 import { ImageDropZone } from "./shared";
@@ -215,17 +216,11 @@ export default function ImageTool() {
     [handleDrop],
   );
 
-  // Global Ctrl+V paste while inside choosing or any open tool
+  // Global Ctrl+V paste across idle, choosing, and all open tools
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      if (modeRef.current === "idle") return;
-      const imgs: File[] = [];
-      for (const item of Array.from(e.clipboardData?.items ?? [])) {
-        if (item.kind === "file" && item.type.startsWith("image/")) {
-          const f = item.getAsFile();
-          if (f) imgs.push(f);
-        }
-      }
+      if (e.defaultPrevented) return;
+      const imgs = getClipboardFiles(e, (f) => f.type.startsWith("image/"));
       if (!imgs.length) return;
       e.preventDefault();
       handleIncomingInActiveMode(imgs);

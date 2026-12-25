@@ -3,6 +3,7 @@
 import { useState, useRef, useEffect } from "react";
 import { UploadSimple as UploadIcon } from "@phosphor-icons/react";
 import { Spinner } from "./spinner";
+import { getClipboardFiles } from "@/lib/clipboard-files";
 import { cn } from "@/lib/utils";
 
 export default function FileDropzone({
@@ -15,6 +16,7 @@ export default function FileDropzone({
   className,
   icon,
   compact = false,
+  listenPaste = true,
 }: {
   onUpload: (files: File[]) => void;
   accept?: string;
@@ -26,6 +28,8 @@ export default function FileDropzone({
   icon?: React.ReactNode;
   /** Shrinks padding, icon box, and text — for use in tight spaces like popovers. */
   compact?: boolean;
+  /** Whether to attach a global window paste listener. Disable when a parent handles paste. */
+  listenPaste?: boolean;
 }) {
   const [highlight, setHighlight] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -47,21 +51,18 @@ export default function FileDropzone({
   };
 
   useEffect(() => {
+    if (!listenPaste) return;
     const handlePaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      const files: File[] = [];
-      for (const item of Array.from(items)) {
-        if (item.kind === "file") {
-          const file = item.getAsFile();
-          if (file && acceptsFile(file)) files.push(file);
-        }
+      if (e.defaultPrevented) return;
+      const files = getClipboardFiles(e, acceptsFile);
+      if (files.length > 0) {
+        e.preventDefault();
+        onUpload(files);
       }
-      if (files.length > 0) onUpload(files);
     };
     window.addEventListener("paste", handlePaste);
     return () => window.removeEventListener("paste", handlePaste);
-  }, [onUpload, accept]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [onUpload, accept, listenPaste]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div

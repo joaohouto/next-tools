@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { Scan as ScanText, Copy, Check, ImageSquare as ImageUp, X } from "@phosphor-icons/react";
 import Tesseract from "tesseract.js";
 import { toast } from "sonner";
+import { getClipboardFiles } from "@/lib/clipboard-files";
 import { Spinner } from "@/components/spinner";
 
 export default function OcrPage() {
@@ -42,16 +43,11 @@ export default function OcrPage() {
 
   useEffect(() => {
     const onPaste = (e: ClipboardEvent) => {
-      const items = e.clipboardData?.items;
-      if (!items) return;
-      for (const item of Array.from(items)) {
-        if (item.kind === "file" && item.type.startsWith("image/")) {
-          const file = item.getAsFile();
-          if (file) {
-            handleFiles([file]);
-            break;
-          }
-        }
+      if (e.defaultPrevented) return;
+      const files = getClipboardFiles(e, (f) => f.type.startsWith("image/"));
+      if (files.length > 0) {
+        e.preventDefault();
+        handleFiles([files[0]]);
       }
     };
     window.addEventListener("paste", onPaste);
